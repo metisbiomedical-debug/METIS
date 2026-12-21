@@ -1,0 +1,8 @@
+{
+  "productName": "METIS Desktop",
+  "version": "0.1.0",
+  "identifier": "com.metisbiomedical.desktop.pilot",
+  "build": {"frontendDist":"../ui"},
+  "app": {"windows":[{"title":"METIS Desktop 0.1.0 | PRUEBA LOCAL | Sin sincronización","width":1180,"height":760,"minWidth":760,"minHeight":500,"maximized":true}]},
+  "bundle":{"active":false,"icon":["icons/icon.ico"]}
+}

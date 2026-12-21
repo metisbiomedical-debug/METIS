@@ -1,0 +1,12 @@
+METIS Desktop 0.1.0 · Prototipo local Windows x64 · 21/12/2026
+Interfaz y catálogo adaptados de METIS 0.7.7. Datos locales en IndexedDB de WebView2.
+Sin permisos adicionales de Tauri. Sin conexión al servidor de METIS ni a Drive.
+La aplicación comienza sin las averías y PDF personales del navegador.
+Usar solo datos de prueba. Los enlaces externos del catálogo están desactivados.
+El visor de PDF depende de WebView2. El prototipo no incluye SQLite ni instalador.
+En PowerShell desde esta carpeta, con Node, Rust MSVC y WebView2 instalados
+1. npm.cmd install
+2. npx.cmd tauri build --debug --no-bundle
+3. Si terminó correctamente, ejecutar .\src-tauri\target\debug\metis-desktop.exe
+Se requiere Internet para obtener dependencias. El primer proceso puede tardar varios minutos.
+Para comprobar la persistencia, marcar un favorito de prueba, cerrar la ventana y abrir el mismo ejecutable.
