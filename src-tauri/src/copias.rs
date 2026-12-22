@@ -30,7 +30,7 @@ pub fn iniciar_copia(app: tauri::AppHandle, proceso: State<'_,Proceso>, total:u6
     let mut slot=proceso.0.lock().map_err(error)?;
     if slot.is_some() {return Err("Ya hay una copia en curso".into());}
     let dir=carpeta(&app)?;
-    let destino=dir.join(format!("METIS_{}Z.metis",fecha));
+    let destino=dir.join(format!("METIS_Desktop_v{}_{}.metis",env!("CARGO_PKG_VERSION"),fecha.replace('T',"_")));
     let archivo=tempfile::Builder::new().prefix("METIS-").suffix(".parcial").tempfile_in(dir).map_err(error)?;
     *slot=Some(Trabajo{archivo,destino,total,escritos:0,suma:Sha256::new()});
     Ok(())

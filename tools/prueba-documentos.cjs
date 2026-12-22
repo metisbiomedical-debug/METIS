@@ -24,7 +24,7 @@ const a={documentsLocal:[],document:{createElement:()=>({remove(){},showModal(){
  case 'fin_pdf':files.set(key,Buffer.concat(buf));return
  case 'leer_pdf':return files.get(v.hash).subarray(v.offset,v.offset+1048576)
  case 'perfil_sql':return [v.datos,commit(v.indice)]
- case 'iniciar_copia':all=[];size=v.total;return
+ case 'iniciar_copia':assert.match(v.fecha,/^\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}$/);all=[];size=v.total;return
  case 'bloque_copia':all.push(v);return
  case 'finalizar_copia':if(mode==='io')throw Error('lectura fallida');return ['test.metis','D',size]
  case 'cancelar_copia':return
@@ -53,6 +53,14 @@ let both=await save([rev]);assert.equal(both.length,2)
 await assert.rejects(save([{...both[1],revision:1}]))
 const trash=await save(both.map(d=>({...d,deletedAt:123})));assert.equal(trash[1].deletedAt,123)
 await a.backup();assert(result.includes('Abrir carpeta'),result)
+const original=new Blob(all),before=JSON.stringify(a.rawDocs())
+const report=await a.inspect041(original)
+assert.equal(report.trash,2);assert.equal(report.pdfs,2);assert.equal(report.notes,1)
+assert.equal(report.version,'0.4.1')
+await assert.rejects(a.inspect041(original.slice(0,-1)))
+const altered=new Uint8Array(await original.arrayBuffer());altered[altered.length-1]^=1
+await assert.rejects(a.inspect041(new Blob([altered])))
+assert.equal(JSON.stringify(a.rawDocs()),before)
 let parsed=await a.unpack(new Blob(all)),checked=await a.verifiedRows(parsed.docs,false)
 assert.equal(checked.length,2);assert.equal(checked[0].deletedAt,123)
 await save(both);assert(!a.rawDocs()[1].deletedAt)

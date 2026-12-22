@@ -1,5 +1,5 @@
-METIS Desktop 0.4.0 · Piloto Windows x64 · 22/12/2026
-Requiere develop limpio en desktop-v0.3.1. Cierra METIS antes de actualizar.
+METIS Desktop 0.4.1 · Piloto Windows x64 · 22/12/2026
+Requiere develop limpio en desktop-v0.4.0. Cierra METIS antes de actualizar.
 Extrae el ZIP fuera del repositorio. En la raíz del proyecto ejecuta node con la ruta
 al actualizar.mjs extraído. Si confirma el cambio, ejecuta cada paso por separado
 npm.cmd install
@@ -11,24 +11,14 @@ El tercer comando es opcional. Crea un acceso directo en el escritorio del usuar
 al ejecutable debug del proyecto. Si mueves o borras el ejecutable dejará de funcionar.
 No instala servicios ni modifica el inicio de Windows. No sube archivos ni crea commits.
 
-Antes de actualizar, conserva una copia completa .metis verificada de la 0.3.1.
-La actualización del código no migra datos. Al iniciar el nuevo ejecutable por
-primera vez, abre solo una instancia y espera a que se cargue el catálogo.
-Los PDF se copian desde IndexedDB a la carpeta privada del perfil de Windows
-%LOCALAPPDATA%\METIS-Biomedical\Desktop\Documentos
-Se nombran por SHA-256. No renombres ni modifiques estos archivos a mano.
-Los metadatos y vínculos se registran en personal-v1.sqlite. Se sigue usando
-IndexedDB para el perfil y el control de revisiones. No borres datos de WebView2.
-Los PDF anteriores se conservan durante la migración y ocupan espacio adicional.
-Si se interrumpe una escritura pueden quedar archivos sin vincular.
-No abras versiones anteriores sobre el perfil migrado.
-Los archivos y las copias no están cifrados por METIS. Sin sincronización.
-Utiliza solo documentación autorizada sin información de pacientes.
-
-Comprueba las cifras de Mis datos, Verificar PDF, las fichas y la apertura
-sin Internet. Reinicia y repite. Crea una copia nueva sin borrar la anterior.
-El catálogo se conserva por separado de la copia .metis. Si aparece un error,
-conserva los archivos y el mensaje. No restaures ni purgues mientras se revisa.
-Prueba de JavaScript y SQLite con interfaz nativa simulada en Node 24 o 26
+Conserva la copia verificada de la 0.4.0. No hace falta renovar el acceso directo.
+El ejecutable de Windows arranca sin consola, incluso en modo debug.
+Las nuevas copias llevan versión, fecha y hora local con milisegundos.
+Las copias anteriores conservan su nombre. El catálogo se guarda aparte.
+En Datos locales y copias, Comprobar copia lee el perfil y verifica las huellas
+de los PDF sin restaurar. Restaurar copia puede sustituir los datos personales.
+Mantén las copias en privado. No están cifradas. Sin sincronización.
+Prueba aislada con datos sintéticos, SQLite en memoria y acceso a archivos simulado
 node tools/prueba-documentos.cjs
-Falta validar la compilación, la migración y el visor en Windows.
+Prueba en Windows pendiente. Comprueba el acceso directo, el visor, una copia anterior
+y una nueva antes de etiquetar la versión.
