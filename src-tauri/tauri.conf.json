@@ -1,8 +1,8 @@
 {
   "productName": "METIS Desktop",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "identifier": "com.metisbiomedical.desktop.pilot",
   "build": {"frontendDist":"../client"},
-  "app": {"withGlobalTauri":true,"windows":[{"title":"METIS Desktop 0.3.1 | PRUEBA LOCAL | Sin sincronización","width":1180,"height":760,"minWidth":760,"minHeight":500,"maximized":true}]},
+  "app": {"withGlobalTauri":true,"windows":[{"title":"METIS Desktop 0.4.0 | PRUEBA LOCAL | Sin sincronización","width":1180,"height":760,"minWidth":760,"minHeight":500,"maximized":true}]},
   "bundle":{"active":false,"icon":["icons/icon.ico"]}
 }

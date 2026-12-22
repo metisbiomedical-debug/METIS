@@ -1,5 +1,5 @@
-METIS Desktop 0.3.1 · Piloto Windows x64 · 22/12/2026
-Requiere develop limpio en desktop-v0.3.0. Cierra METIS antes de actualizar.
+METIS Desktop 0.4.0 · Piloto Windows x64 · 22/12/2026
+Requiere develop limpio en desktop-v0.3.1. Cierra METIS antes de actualizar.
 Extrae el ZIP fuera del repositorio. En la raíz del proyecto ejecuta node con la ruta
 al actualizar.mjs extraído. Si confirma el cambio, ejecuta cada paso por separado
 npm.cmd install
@@ -11,13 +11,24 @@ El tercer comando es opcional. Crea un acceso directo en el escritorio del usuar
 al ejecutable debug del proyecto. Si mueves o borras el ejecutable dejará de funcionar.
 No instala servicios ni modifica el inicio de Windows. No sube archivos ni crea commits.
 
-Prueba en Datos locales y copias > Crear copia completa. Comprueba el nombre, tamaño
-y carpeta de la confirmación. Usa Abrir carpeta y verifica que el archivo existe.
-El destino es la subcarpeta METIS-Copias de Descargas de Windows. La fecha del nombre
-es UTC. La verificación compara el contenido releído con lo recibido antes de publicar
-el archivo definitivo. No sustituye una prueba de restauración en un entorno separado.
-No restaures sobre una sesión con información sin guardar.
-El archivo .metis incluye perfil y PDF, también los de la papelera. No está cifrado.
-Conserva una copia privada independiente del PC. Guarda el catálogo SQLite aparte.
-Este piloto conserva IndexedDB, las bases de datos SQLite y el visor PDF de 0.3.0.
-No hay sincronización con la web ni con Drive. Usa solo información de prueba.
+Antes de actualizar, conserva una copia completa .metis verificada de la 0.3.1.
+La actualización del código no migra datos. Al iniciar el nuevo ejecutable por
+primera vez, abre solo una instancia y espera a que se cargue el catálogo.
+Los PDF se copian desde IndexedDB a la carpeta privada del perfil de Windows
+%LOCALAPPDATA%\METIS-Biomedical\Desktop\Documentos
+Se nombran por SHA-256. No renombres ni modifiques estos archivos a mano.
+Los metadatos y vínculos se registran en personal-v1.sqlite. Se sigue usando
+IndexedDB para el perfil y el control de revisiones. No borres datos de WebView2.
+Los PDF anteriores se conservan durante la migración y ocupan espacio adicional.
+Si se interrumpe una escritura pueden quedar archivos sin vincular.
+No abras versiones anteriores sobre el perfil migrado.
+Los archivos y las copias no están cifrados por METIS. Sin sincronización.
+Utiliza solo documentación autorizada sin información de pacientes.
+
+Comprueba las cifras de Mis datos, Verificar PDF, las fichas y la apertura
+sin Internet. Reinicia y repite. Crea una copia nueva sin borrar la anterior.
+El catálogo se conserva por separado de la copia .metis. Si aparece un error,
+conserva los archivos y el mensaje. No restaures ni purgues mientras se revisa.
+Prueba de JavaScript y SQLite con interfaz nativa simulada en Node 24 o 26
+node tools/prueba-documentos.cjs
+Falta validar la compilación, la migración y el visor en Windows.

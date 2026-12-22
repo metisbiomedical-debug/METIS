@@ -1,0 +1,67 @@
+const vm=require('vm'),fs=require('fs'),assert=require('assert/strict'),{DatabaseSync}=require('node:sqlite')
+const src=fs.readFileSync('client/app.js','utf8')
+function part(a,b){let start=src.indexOf(a);assert(start>=0);let stop=src.indexOf(b,start);assert(stop>start);return src.slice(start,stop)}
+const js=part('function need(test)','function restore()')+part('function validateState','function draw()')+part('async function fingerprint','function editDoc(')+part('function cleanCases74','async function additions74')+part('let index04=','async function initDocs')+part('const rawDocs=','function writeVault(')
+const sql=new DatabaseSync(':memory:'),read=p=>fs.readFileSync('src-tauri/src/'+p,'utf8')
+sql.exec('PRAGMA trusted_schema=OFF; PRAGMA foreign_keys=ON;'+read('schema.sql')+read('docs.sql'))
+function commit(indice){
+ sql.exec('BEGIN IMMEDIATE; INSERT OR IGNORE INTO purga_pdf SELECT hash FROM documentos; DELETE FROM documento_equipo; DELETE FROM documentos;')
+ try{
+ sql.prepare(read('indexar.sql').replace('?1','?')).run(indice)
+ sql.exec(read('vincular.sql'))
+ let out=Object.values(sql.prepare('SELECT json_group_array(json(ficha)) FROM (SELECT ficha FROM documentos ORDER BY posicion)').get())[0]
+ assert.equal(out,indice)
+ sql.exec('COMMIT')
+ return out
+ }catch(e){sql.exec('ROLLBACK');throw e}
+}
+const files=new Map()
+let buf=[],key='',result='',all=[],size=0,mode='ok',saved=false
+const a={documentsLocal:[],document:{createElement:()=>({remove(){},showModal(){}}),body:{append(){}}},vaultInfo:{id:'sample',backup:1,changed:5},readVault(){},checkRevision74(){},st:{cases:[],notes:{TEST:'prueba'},fav:['TEST'],recent:[],dark:false,cards:false,order:0},orderNames:['a'],docReady:true,localOK:true,structuredClone,crypto,Blob,db:new Map([['TEST',{}],['TEST2',{}]]),docTypes:['test'],docStates:['test'],getMeta61:v=>v,writeVault(){saved=true},render(){},pop(t,s){result=t+' '+s},esc:String,bytes:String,fmt:String,window:{__TAURI__:{core:{async invoke(k,v){
+ switch(k){
+ case 'iniciar_pdf':key=v.hash;buf=[];return !files.has(v.hash)
+ case 'bloque_pdf':buf.push(Buffer.from(v));return
+ case 'fin_pdf':files.set(key,Buffer.concat(buf));return
+ case 'leer_pdf':return files.get(v.hash).subarray(v.offset,v.offset+1048576)
+ case 'perfil_sql':return [v.datos,commit(v.indice)]
+ case 'iniciar_copia':all=[];size=v.total;return
+ case 'bloque_copia':all.push(v);return
+ case 'finalizar_copia':if(mode==='io')throw Error('lectura fallida');return ['test.metis','D',size]
+ case 'cancelar_copia':return
+ default:throw Error(k)
+ }
+}}}}}
+vm.createContext(a)
+vm.runInContext(js+'\nthis.rawDocs=rawDocs',a)
+async function save(rows,replace=false){
+ const docs04=await a.prepare04(rows,replace)
+ await a.syncPersonal03({state:a.st,docs04});await a.loadDocs()
+ return a.rawDocs()
+}
+;(async()=>{
+let file=new Blob(['%PDF-1.6\n','z'.repeat(1400000)]),hash=await a.fingerprint(file)
+let doc={file,hash,series:hash,revision:1,eq:['TEST','TEST2'],status:'test',type:'test',scope:'',title:'Prueba «ñ» Ó \n',ref:''}
+await save([])
+await a.backup();assert(saved,result)
+let [row]=await save([doc]);assert(!row.file);assert.equal(row.size,file.size)
+assert.equal(sql.prepare('select count(*) n from documento_equipo').get().n,2)
+assert.equal(await (await a.read04(row)).text(),await file.text())
+await save([doc]);assert.equal(files.size,1)
+let other=new Blob(['%PDF-1.5\nsegunda revisión'])
+let rev={...doc,revision:2,hash:await a.fingerprint(other),file:other}
+let both=await save([rev]);assert.equal(both.length,2)
+await assert.rejects(save([{...both[1],revision:1}]))
+const trash=await save(both.map(d=>({...d,deletedAt:123})));assert.equal(trash[1].deletedAt,123)
+await a.backup();assert(result.includes('Abrir carpeta'),result)
+let parsed=await a.unpack(new Blob(all)),checked=await a.verifiedRows(parsed.docs,false)
+assert.equal(checked.length,2);assert.equal(checked[0].deletedAt,123)
+await save(both);assert(!a.rawDocs()[1].deletedAt)
+mode='io';saved=false;await a.backup();assert(!saved);mode='ok'
+files.get(hash)[100]++;await assert.rejects(a.read04(row));await a.backup();assert(!saved);files.get(hash)[100]--
+assert.throws(()=>commit(JSON.stringify([...both,both[0]])))
+assert.equal(sql.prepare('select count(*) n from documentos').get().n,2)
+await save([],true);assert.equal(sql.prepare('select count(*) n from purga_pdf').get().n,2)
+await save(checked,true);assert.equal(sql.prepare('select count(*) n from purga_pdf').get().n,0)
+assert.equal(sql.prepare('pragma integrity_check').get().integrity_check,'ok')
+console.log('PASS: migration, links, roundtrip, dedup, revisions, trash, backup, rollback, corruption, purge queue, restore, integrity')
+})()

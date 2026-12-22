@@ -1,9 +1,18 @@
 
-document.addEventListener('click',event=>{
+document.addEventListener('click',async event=>{
 const a=event.target.closest('a[href]');
 if(!a)return;
-if(a.protocol==='https:'||a.protocol==='http:'){event.preventDefault();alert('Enlace externo desactivado en la prueba local.');return}
-if(a.protocol==='blob:'&&!a.hasAttribute('download')){
+if(!a.getAttribute('href').startsWith('#pdf-') && (a.protocol==='https:'||a.protocol==='http:')){event.preventDefault();alert('Enlace externo desactivado en la prueba local.');return}
+if(a.getAttribute('href')?.startsWith('#pdf-')){
+ event.preventDefault()
+ const d=documentsLocal.find(x=>x.hash===a.getAttribute('href').slice(5))
+ if(!d)return
+ let url
+ try{url=URL.createObjectURL(await read04(d))}catch(e){alert('No se puede abrir el PDF. '+e.message);return}
+ if(a.hasAttribute('download')){
+  const link=document.createElement('a');link.download=a.download;link.href=url;link.click()
+  setTimeout(()=>URL.revokeObjectURL(url),60000);return
+ }
 event.preventDefault();const box=document.createElement('dialog');box.className='pdf021';
 box.setAttribute('aria-label','Visor de PDF');
 const toolbar=document.createElement('div');toolbar.className='controls021';
@@ -11,9 +20,9 @@ const back=document.createElement('button');back.type='button';back.textContent=
 const cross=document.createElement('button');cross.type='button';cross.className='close021';
 cross.textContent='×';cross.title='Cerrar PDF';cross.setAttribute('aria-label','Cerrar PDF');
 back.onclick=cross.onclick=()=>box.close();
-const view=document.createElement('iframe');view.title='Documento PDF';view.src=a.href;
+const view=document.createElement('iframe');view.title='Documento PDF';view.src=url;
 toolbar.append(back,cross);box.append(toolbar,view);document.body.appendChild(box);
-box.onclose=()=>{box.remove();if(a.isConnected)a.focus({preventScroll:true})};
+box.onclose=()=>{URL.revokeObjectURL(url);box.remove();if(a.isConnected)a.focus({preventScroll:true})};
 box.showModal();
 }
 },true);
@@ -350,7 +359,7 @@ function book63(d,from=''){
 const m=d.meta||{},status=d.status||docStates[0],file='METIS_'+d.hash.slice(0,10)+'.pdf'
 let facts=[['Modelos',m.models],['Revisión',m.rev],['Edición',m.date],['Fuente',m.source],['Alcance',d.scope]].filter(v=>v[1])
 return `<section class="book63 manualCard">
-<div class="cover63"><div class="paper63">${ico('FileText',30)}<b>PDF</b></div><div class="heading63"><div class="stamp63">${esc(m.brand||'Marca pendiente')} · ${esc(d.type)}</div><h3>${esc(d.title)}</h3><div class="meta63">${esc([d.ref,m.lang,'v'+d.revision+' local · '+(d.file.size/1048576).toFixed(1)+' MB'].filter(Boolean).join(' · '))}</div></div><span class="flag63 f${docStates.indexOf(status)}">${esc(status)}</span></div>
+<div class="cover63"><div class="paper63">${ico('FileText',30)}<b>PDF</b></div><div class="heading63"><div class="stamp63">${esc(m.brand||'Marca pendiente')} · ${esc(d.type)}</div><h3>${esc(d.title)}</h3><div class="meta63">${esc([d.ref,m.lang,'v'+d.revision+' local · '+(d.size/1048576).toFixed(1)+' MB'].filter(Boolean).join(' · '))}</div></div><span class="flag63 f${docStates.indexOf(status)}">${esc(status)}</span></div>
 <div class="actions63"><a class="read63" href="${d.url}" target="_blank" rel="noopener">Abrir PDF ↗</a><a href="${d.url}" download="${file}">Descargar</a> ${d.deletedAt?`<button onclick="move77('${d.hash}','restore')">Restaurar</button><button class="trash72" onclick="move77('${d.hash}','purge')">Eliminar de la biblioteca</button>`:`<button onclick="editDoc('${d.hash}','${from}')">Editar ficha</button><button onclick="editDoc('','${from}',false,'${d.hash}')">Nueva revisión</button><button onclick="move77('${d.hash}','trash')">Mover a la papelera</button>`}</div>
 <small>${d.deletedAt?'En papelera · '+stamp(d.deletedAt):location77(d)}</small>
 <details class="facts63"><summary>Datos del documento</summary><dl>${facts.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl></details>
@@ -393,12 +402,7 @@ let bin77=false
 function switch77(value){
  bin77=value;docFilter='';q.value='';resetPage()
 }
-function location77(d){
- if(!navigator.onLine)return 'Disponible sin conexión'
- if(d.file.size>max74)return 'Solo en este dispositivo · supera 90 MiB'
- if(cloud7.on&&cloud7.files?.includes(d.hash))return 'PDF sincronizado · disponible sin conexión'
- return cloud7.on?'PDF local · pendiente de sincronizar':'PDF local · disponible sin conexión'
-}
+function location77(){return 'PDF local · Disponible sin conexión'}
 async function move77(hash,action){
  if(!canDoc()||!localOK||active7||document.body.inert)return alert('Comprueba el almacenamiento y espera a que termine la sincronización.')
  const d=documentsLocal.find(x=>x.hash===hash)
@@ -407,7 +411,7 @@ async function move77(hash,action){
  if(group.some(x=>!!x.deletedAt!==!!d.deletedAt))return alert('Revisa el estado de las versiones antes de continuar.')
  const purge=action==='purge'
  const verb=purge?'Eliminar definitivamente de la biblioteca':action==='restore'?'Restaurar':'Mover a la papelera'
- const message=verb+' · '+d.title+'\nSe incluyen todas las revisiones del documento ('+group.length+'). Las notas y averías se conservan. El cambio se propagará al sincronizar.'+(purge?'\nNo se podrá restaurar desde la papelera. No se eliminan las copias de seguridad ni los archivos ya subidos al almacenamiento remoto.':'')
+ const message=verb+' · '+d.title+'\nSe incluyen todas las revisiones del documento ('+group.length+'). Las notas y averías se conservan. La sincronización está desactivada.'+(purge?'\nNo se podrá restaurar desde la papelera. No se eliminan las copias de seguridad ni los archivos ya subidos al almacenamiento remoto.':'')
  if(!confirm(message))return
  const stamp=Date.now(),info={...vaultInfo,changed:stamp}
  for(const x of group){if(action==='trash')x.deletedAt=stamp;else delete x.deletedAt}
@@ -422,7 +426,7 @@ async function move77(hash,action){
 function libraryView(){
 let list=documentsLocal.filter(d=>!!d.deletedAt===bin77&&(!docFilter||docFilter===d.status)&&(!q.value.trim()||matches(norm([d.title,meta61(d),d.ref,d.scope,d.type,...d.eq.map(eqName)]),q.value)))
 let [visible,bar]=slice75(list)
-return `<div class="line bar"><button class="primary" onclick="editDoc()">Añadir PDF</button><button onclick="go(5)">Copias y almacenamiento</button></div><div class="line bar tabs72"><button class="${!bin77?'primary':''}" onclick="switch77(false)">Biblioteca</button><button class="${bin77?'primary':''}" onclick="switch77(true)">Papelera · ${documentsLocal.filter(d=>d.deletedAt).length} PDF</button></div>${bin77?'<p>La papelera conserva todas las revisiones y se incluye en las copias y la sincronización. No hay borrado automático.</p>':pilot76()}${docError?'<p class="docError">'+esc(docError)+'</p>':''}<div class="line bar"><select aria-label="Estado documental" onchange="docFilter=this.value;resetPage()"><option value="">Todos los estados</option>${docStates.map(v=>`<option ${v===docFilter?'selected':''}>${v}</option>`).join('')}</select><small>${list.length} resultados · ${documentsLocal.length} PDF personales guardados</small></div>${visible.map(d=>docCard(d)).join('')||(bin77?'<p>Sin documentos en esta vista de la papelera.</p>':'<p>Sin PDF personales en esta vista.</p>')}${bar}`
+return `<div class="line bar"><button class="primary" onclick="editDoc()">Añadir PDF</button><button onclick="go(5)">Copias y almacenamiento</button></div><div class="line bar tabs72"><button class="${!bin77?'primary':''}" onclick="switch77(false)">Biblioteca</button><button class="${bin77?'primary':''}" onclick="switch77(true)">Papelera · ${documentsLocal.filter(d=>d.deletedAt).length} PDF</button></div>${bin77?'<p>La papelera conserva todas las revisiones y se incluye en las copias de seguridad. No hay borrado automático.</p>':pilot76()}${docError?'<p class="docError">'+esc(docError)+'</p>':''}<div class="line bar"><select aria-label="Estado documental" onchange="docFilter=this.value;resetPage()"><option value="">Todos los estados</option>${docStates.map(v=>`<option ${v===docFilter?'selected':''}>${v}</option>`).join('')}</select><small>${list.length} resultados · ${documentsLocal.length} PDF ${documentsLocal.length===1?'personal':'personales'} guardados</small></div>${visible.map(d=>docCard(d)).join('')||(bin77?'<p>Sin documentos en esta vista de la papelera.</p>':'<p>Sin PDF personales en esta vista.</p>')}${bar}`
 }
 function transactionDocs(items){
 return new Promise((ok,fail)=>{
@@ -431,15 +435,68 @@ tx.oncomplete=()=>ok(req?.result);tx.onabort=()=>fail(tx.error)
 if(items)items.forEach(d=>store.put(d));else req=store.getAll()
 })
 }
-const urls75=new Map()
+let index04=[]
+const chunk04=1048576
+async function invoke04(cmd,args){
+ try{return await window.__TAURI__.core.invoke(cmd,args)}
+ catch(err){throw Error(String(err))}
+}
+function check04(rows){
+ need(Array.isArray(rows))
+ const ids=new Set(),versions=new Set(),roots=new Map()
+ for(const d of rows){
+  need(/^[a-f0-9]{64}$/.test(d.hash)&&!ids.has(d.hash)&&Number.isSafeInteger(d.size)&&d.size>0)
+  need(Array.isArray(d.eq)&&d.eq.every(k=>db.has(k))&&new Set(d.eq).size===d.eq.length)
+  need(typeof d.title==='string'&&docTypes.includes(d.type)&&docStates.includes(d.status))
+  need(/^[a-f0-9]{64}$/.test(d.series)&&Number.isSafeInteger(d.revision)&&d.revision>0)
+  let v=d.series+'-'+d.revision;need(!versions.has(v));versions.add(v);ids.add(d.hash)
+  if(d.series===d.hash&&d.revision===1)roots.set(d.series,d.deletedAt)
+ }
+ for(const d of rows)need(roots.has(d.series)&&roots.get(d.series)===d.deletedAt)
+ return rows
+}
+async function store04(file,hash){
+ need(file.size>0&&await fingerprint(file)===hash)
+ if(!await invoke04('iniciar_pdf',{hash,total:file.size}))return
+ try{
+  for(let i=0;i<file.size;i+=chunk04)await invoke04('bloque_pdf',new Uint8Array(await file.slice(i,i+chunk04).arrayBuffer()))
+  await invoke04('fin_pdf')
+ }catch(e){await invoke04('cancelar_pdf').catch(()=>{});throw e}
+}
+async function prepare04(rows,replace){
+ const table=new Map((replace?[]:index04).map(d=>[d.hash,d]))
+ for(const {file,...d} of rows){
+   if(file instanceof Blob)d.size=file.size
+   else need(index04.some(old=>old.hash===d.hash&&old.size===d.size))
+   table.set(d.hash,d)
+ }
+ const out=check04([...table.values()])
+ for(const d of rows)if(d.file instanceof Blob)await store04(d.file,d.hash)
+ return out
+}
+async function read04(d){
+ const parts=[]
+ for(let offset=0;offset<d.size;offset+=chunk04){
+  const block=new Uint8Array(await invoke04('leer_pdf',{hash:d.hash,offset,total:d.size}))
+  need(block.length===Math.min(chunk04,d.size-offset))
+  parts.push(block)
+ }
+ const f=new Blob(parts,{type:'application/pdf'})
+ need(await fingerprint(f)===d.hash)
+ return f
+}
+async function checkFiles04(){
+ const bad=[]
+ await busy(async()=>{
+  for(const d of documentsLocal){
+   try{await invoke04('revisar_pdf',{hash:d.hash,total:d.size})}
+   catch(e){bad.push(d.title+' · '+e.message)}
+  }
+ })
+ pop('Verificación de documentos','<p>'+fmt(documentsLocal.length-bad.length)+' de '+fmt(documentsLocal.length)+' PDF verificados, incluida la papelera.</p>'+bad.map(v=>'<p class="notice">'+esc(v)+'</p>').join('')+'<button onclick="modal.close()">Cerrar</button>')
+}
 async function loadDocs(){
-let rows=await transactionDocs()
-for(const url of urls75.values())URL.revokeObjectURL(url)
-urls75.clear()
-documentsLocal=rows.map(d=>Object.defineProperty(d,'url',{get(){
- if(!urls75.has(d.hash))urls75.set(d.hash,URL.createObjectURL(d.file))
- return urls75.get(d.hash)
-}}))
+ documentsLocal=index04.map(d=>Object.defineProperty({...d},'url',{value:'#pdf-'+d.hash}))
 }
 async function initDocs(){
 vaultInfo.id=crypto.randomUUID?.()||String(Date.now())
@@ -449,11 +506,16 @@ if(profile){
  revision74=profile.revision||''
  validateState({...structuredClone(profile.state),version:'0.4',catalogo:'1.1'})
  if(!revision74)throw Error('Perfil antiguo sin revisión. Conserva la copia original.')
+ if(profile.docs04!==undefined)index04=check04(profile.docs04)
  const personal=await syncPersonal03(profile)
  st=cleanCases74({...profile.state,...personal});vaultInfo=profile.info
 }else{
- // A new installation must never replace a different local profile.
- await writeVault(st,vaultInfo)
+ // Primera inicialización y migración comparten la ruta de escritura.
+}
+if(profile?.docs04===undefined){
+ const legacy=await transactionDocs()
+ $('title').textContent='Preparando documentos locales…'
+ await writeVault(st,vaultInfo,legacy,false)
 }
 await loadDocs();docReady=true
 }catch(err){localOK=false;docError='Inicio detenido para proteger la biblioteca. '+String(err?.message||err);throw err}
@@ -573,8 +635,7 @@ if(!title||!readMeta61().brand||!readMeta61().models||!type)return alert('Comple
 if(status!==docStates[0]&&(!(ref||readMeta61().source)||!scope||!eq.length))return alert('Para validar, añade fuente o referencia, alcance con páginas y al menos un equipo.')
 btn.disabled=true
 try{
-if(!hash&&$('df').files[0]?.size>max74&&!confirm('Este PDF supera los 90 MiB. Solo se guardará en este navegador y en tus copias completas. ¿Continuar?'))return
-let file=(hash&&d.file)||$('df').files[0].slice(0,undefined,'application/pdf'),key=hash||await fingerprint(file)
+let file=hash?null:$('df').files[0].slice(0,undefined,'application/pdf'),key=hash||await fingerprint(file)
 const duplicate=documentsLocal.find(r=>r.hash===key)
 if(!hash&&duplicate){
  if(duplicate.deletedAt)return alert('Este PDF ya está en la papelera. Restaura el documento desde Documentación.')
@@ -583,7 +644,7 @@ if(!hash&&duplicate){
 }
 let series=d.series||key,revision=revisionOf?1+Math.max(...documentsLocal.filter(r=>r.series===series).map(r=>r.revision)):d.revision||1
 let info={...vaultInfo,changed:Date.now()}
-await writeVault(st,info,[{meta:readMeta61(),hash:key,file,title,ref,scope,type,status,eq,series,revision,updated:Date.now()}]);vaultInfo=info;await loadDocs();render()
+await writeVault(st,info,[{meta:readMeta61(),hash:key,file,size:hash?d.size:file.size,title,ref,scope,type,status,eq,series,revision,updated:Date.now()}]);vaultInfo=info;await loadDocs();render()
 if(form.isConnected){if(from)detail(from,1);else modal.close()}
 bin77=false;render();msg('Documento guardado')
 }catch(err){alert('No se pudo guardar. Comprueba el PDF y el espacio disponible. '+err.message)}finally{btn.disabled=false}
@@ -617,7 +678,12 @@ let revision74='',queue03=Promise.resolve(),blocked03=false,pending03=0
 async function syncPersonal03(profile){
  const {cases,fav,notes}=profile.state
  const datos=JSON.stringify({cases,fav,notes})
- const result=await window.__TAURI__.core.invoke('perfil_sql',{revision:profile.revision,anterior:profile.previous03||'',datos})
+ const indice=profile.docs04===undefined?null:JSON.stringify(profile.docs04)
+ const [result,leido]=await invoke04('perfil_sql',{revision:profile.revision,anterior:profile.previous03||'',datos,indice})
+ if(indice!==null){
+   if(indice!==leido)throw Error('Índice de documentos incoherente.')
+   index04=check04(JSON.parse(leido))
+ }
  if(result!==datos)throw Error('No coincide la relectura de SQLite.')
  return JSON.parse(result)
 }
@@ -628,6 +694,7 @@ function writeVault(state,info,rows=null,replace=false){
  const task=queue03.then(async()=>{
  if(blocked03)throw Error('Guardado bloqueado. Cierra y vuelve a abrir la aplicación.')
  record.previous03=revision74
+ record.docs04=rows?await prepare04(rows,replace):index04
  await new Promise((ok,fail)=>{
  const tx=docDB.transaction(rows?['profile','docs']:['profile'],'readwrite')
  let error
@@ -638,7 +705,10 @@ function writeVault(state,info,rows=null,replace=false){
   try{
    checkRevision74(req.result)
    store.put(record,'main')
-   if(rows){let docs=tx.objectStore('docs');if(replace)docs.clear();for(let d of rows)docs.put(d)}
+   if(rows&&replace){
+    const legacy=tx.objectStore('docs'),kept=new Set(record.docs04.map(d=>d.hash))
+    for(const d of index04)if(!kept.has(d.hash))legacy.delete(d.hash)
+   }
   }catch(err){error=err;tx.abort()}
  }
 })
@@ -653,7 +723,7 @@ function writeVault(state,info,rows=null,replace=false){
 }
 function readVault(){return new Promise((ok,fail)=>{let r=docDB.transaction('profile').objectStore('profile').get('main');r.onsuccess=()=>ok(r.result);r.onerror=()=>fail(r.error)})}
 function storageLine(){
-$('storage').textContent=blocked03?'SQLite pendiente · Reinicia METIS':pending03?'Guardando cambios…':localOK?'METIS Desktop 0.3.1 · SQLite verificado · Datos locales':'Error de guardado · Conserva una copia'
+$('storage').textContent=blocked03?'SQLite pendiente · Reinicia METIS':pending03?'Guardando cambios…':localOK?'METIS Desktop 0.4.0 · SQLite verificado · Datos locales':'Error de guardado · Conserva una copia'
 }
 function save(change=true){
 if(!vaultReady)return
@@ -828,10 +898,14 @@ async function sync74(force){
 }
 function dashboard(){
 setTimeout(capacity,0)
-return `<div class="vault">${docError?'<p class="notice">'+esc(docError)+'</p>':''}<div class="vaultHero"><small>METIS Desktop · v0.3.1</small><h2>Tu biblioteca personal</h2><p>${caseList72().length} averías · ${caseList72(true).length} en papelera · ${st.fav.length} favoritos · ${Object.keys(st.notes).length} notas · ${documentsLocal.length} PDF personales</p><div class="line"><button onclick="backup()">Crear copia completa</button><button onclick="restore()">Restaurar copia</button></div></div>
-<div class="card"><h3>METIS Desktop · 0.3.1</h3><p>SQLite local · ${data.length} registros de catálogo</p><p>${st.cases.length} averías (incluida la papelera) · ${st.fav.length} favoritos · ${Object.keys(st.notes).length} notas</p><p>PDF y copia de compatibilidad en IndexedDB. Sin sincronización. Utiliza datos de prueba.</p></div><div class="vaultCols"><div class="card"><h3>Copia de seguridad</h3><p>${vaultInfo.receipt031?'Última copia verificada al guardar':'Última copia registrada'}<br><b>${stamp(vaultInfo.backup)}</b></p><p>${vaultInfo.changed>vaultInfo.backup?'Hay cambios pendientes de copia.':vaultInfo.backup?'Sin cambios de contenido pendientes.':'Aún no has generado una copia.'}</p>${vaultInfo.receipt031?'<p style="overflow-wrap:anywhere">'+esc(vaultInfo.receipt031.name)+' · '+esc(bytes(vaultInfo.receipt031.size))+'<br>'+esc(vaultInfo.receipt031.folder)+'</p>':''}<p><button onclick="abrirCopias031()">Abrir carpeta de copias</button></p><small>El archivo .metis contiene tus datos, preferencias, vínculos y todas las revisiones de tus PDF. Guárdalo en privado, sin cifrar queda legible para quien lo tenga.</small></div>
-<div class="card"><h3>Almacenamiento</h3><p>Datos y PDF personales · <b>${bytes(new Blob([JSON.stringify(st)]).size+documentsLocal.reduce((n,d)=>n+d.file.size,0))}</b></p><div id="quota">Consultando el navegador…</div><p id="persistInfo"></p><button id="persistBtn" onclick="persistVault()">Solicitar almacenamiento persistente</button></div></div>
-<div class="card"><h3>Actualizar desde la v0.6.x</h3><p>Usa Restaurar copia con el archivo .metis de la versión anterior. Si tus datos ya aparecen, comprueba el contenido antes de restaurar.</p><h3>Actualizar desde la v0.5.0</h3><p>En la versión anterior, exporta tus datos desde Mis datos y tus PDF desde Manuales. Aquí puedes seleccionar los dos JSON juntos o importarlos por separado.</p><button onclick="restore()">Importar archivos anteriores</button><p class="sub">El catálogo SQLite se conserva aparte del archivo .metis. Esta biblioteca es local. Borrar los datos del navegador puede eliminarla incluso con almacenamiento persistente.</p></div>
+return `<div class="vault">${docError?'<p class="notice">'+esc(docError)+'</p>':''}<div class="vaultHero"><small>METIS Desktop · v0.4.0</small><h2>Tu biblioteca personal</h2><p>${caseList72().length} ${caseList72().length===1?'avería':'averías'} · ${caseList72(true).length} en papelera · ${st.fav.length} ${st.fav.length===1?'favorito':'favoritos'} · ${Object.keys(st.notes).length} ${Object.keys(st.notes).length===1?'nota':'notas'} · ${documentsLocal.length} PDF ${documentsLocal.length===1?'personal':'personales'}</p><div class="line"><button onclick="backup()">Crear copia completa</button><button onclick="restore()">Restaurar copia</button></div></div>
+<div class="card"><h3>METIS Desktop · 0.4.0</h3><p>SQLite local · ${data.length} registros de catálogo</p><p>${st.cases.length} ${st.cases.length===1?'avería':'averías'} (incluida la papelera) · ${st.fav.length} ${st.fav.length===1?'favorito':'favoritos'} · ${Object.keys(st.notes).length} ${Object.keys(st.notes).length===1?'nota':'notas'}</p><p>El perfil y las fichas documentales se registran en SQLite. IndexedDB conserva datos de compatibilidad. Sin sincronización.</p></div><div class="vaultCols"><div class="card"><h3>Copia de seguridad</h3><p>${vaultInfo.receipt031?'Última copia verificada al guardar':'Última copia registrada'}<br><b>${stamp(vaultInfo.backup)}</b></p><p>${vaultInfo.changed>vaultInfo.backup?'Hay cambios pendientes de copia.':vaultInfo.backup?'Sin cambios de contenido pendientes.':'Aún no has generado una copia.'}</p>${vaultInfo.receipt031?'<p style="overflow-wrap:anywhere">'+esc(vaultInfo.receipt031.name)+' · '+esc(bytes(vaultInfo.receipt031.size))+'<br>'+esc(vaultInfo.receipt031.folder)+'</p>':''}<p><button onclick="abrirCopias031()">Abrir carpeta de copias</button></p><small>El archivo .metis contiene tus datos, preferencias, vínculos y todas las revisiones de tus PDF. Guárdalo en privado, sin cifrar queda legible para quien lo tenga.</small></div>
+<div class="card"><h3>Documentos en este PC</h3>
+<p>Biblioteca · <b>${bytes(documentsLocal.filter(d=>!d.deletedAt).reduce((n,d)=>n+d.size,0))}</b></p>
+<p>Papelera · <b>${bytes(documentsLocal.filter(d=>d.deletedAt).reduce((n,d)=>n+d.size,0))}</b></p>
+<p class="sub">Tamaño de los PDF registrados. No incluye copias ni datos heredados.</p>
+<button onclick="checkFiles04()">Verificar PDF</button></div></div>
+<div class="card"><h3>Almacenamiento local</h3><p>Los nuevos PDF se guardan en la carpeta de datos de METIS. Los originales migrados se conservan también en IndexedDB durante la transición. Mantén una copia .metis aparte.</p></div>
 <div class="card"><h3>Catálogo v1.1</h3><p>${total(0)} modelos principales · ${total(5)} fichas auxiliares · ${total(7)} en archivo</p><button onclick="go(4)">Revisar catálogo</button> <button onclick="openArchive()">Archivo de referencias</button></div></div>`
 }
 async function capacity(){
@@ -863,24 +937,29 @@ async function backup(){
   if(!docReady||!localOK||blocked03)throw Error('Revisa el almacenamiento antes de crear una copia completa.')
   checkRevision74(await readVault())
   const time=Date.now(),rows=rawDocs(),snapshot=structuredClone(st)
-  const manifest={format:'METIS',schema:1,version:'0.3.1',catalogo:'1.1',created:time,info:{id:vaultInfo.id,backup:time,changed:vaultInfo.changed},state:snapshot,docs:rows.map(({file,...d})=>({...d,size:file.size}))}
+  const manifest={format:'METIS',schema:1,version:'0.4.0',catalogo:'1.1',created:time,info:{id:vaultInfo.id,backup:time,changed:vaultInfo.changed},state:snapshot,docs:check04(rows)}
+  validateState({...snapshot,version:'0.4',catalogo:'1.1'})
   const json=new Blob([JSON.stringify(manifest)])
   const head='METIS061'+String(json.size).padStart(12,'0')+await digest(json)
-  const file=new Blob([head,json,...rows.map(d=>d.file)],{type:'application/octet-stream'})
-  const check=await unpack(file)
-  validateState({...check.state,version:'0.4',catalogo:'1.1'})
-  await verifiedRows(check.docs,false)
+  const meta=new Blob([head,json])
+  const total=meta.size+rows.reduce((n,d)=>n+d.size,0)
   const fecha=new Date(time).toISOString().slice(0,23).replace(/[:.]/g,'-')
-  await api.invoke('iniciar_copia',{total:file.size,fecha})
+  await api.invoke('iniciar_copia',{total,fecha})
   started=true
-  for(let offset=0;offset<file.size;offset+=1048576){
-   box.textContent='Guardando copia · '+Math.floor(100*offset/file.size)+' %'
-   await api.invoke('bloque_copia',new Uint8Array(await file.slice(offset,offset+1048576).arrayBuffer()))
+  let sent=0
+  async function send(file){
+   for(let offset=0;offset<file.size;offset+=chunk04){
+    const b=new Uint8Array(await file.slice(offset,offset+chunk04).arrayBuffer())
+    await api.invoke('bloque_copia',b);sent+=b.length
+    box.textContent='Guardando copia · '+Math.floor(100*sent/total)+' %'
+   }
   }
+  await send(meta)
+  for(const d of rows)await send(await read04(d))
   box.textContent='Verificando el archivo guardado…'
   const [name,folder,size]=await api.invoke('finalizar_copia')
   started=false
-  need(size===file.size)
+  need(size===total)
   receipt={name,folder,size}
   const info={...vaultInfo,backup:time,receipt031:receipt}
   await writeVault(st,info)
@@ -944,7 +1023,7 @@ let next=profile?validateState(profile):st
 let rows=docs?await verifiedRows(docs,!full):[]
 const existing=new Set(documentsLocal.map(d=>d.hash))
 let incoming=full?rows:rows.filter(d=>!existing.has(d.hash))
-let summary=full?'Se sustituirán todos los datos y PDF personales de este navegador.':(profile?'Se sustituirán los datos personales. ':'Se mantienen los datos personales. ')+'Se conservan los PDF locales y se omiten '+(rows.length-incoming.length)+' duplicados.'
+let summary=full?'Se sustituirán todos los datos y PDF personales de este equipo.':(profile?'Se sustituirán los datos personales. ':'Se mantienen los datos personales. ')+'Se conservan los PDF locales y se omiten '+(rows.length-incoming.length)+' duplicados.'
 if(active7)return alert('Espera a que termine la sincronización antes de restaurar.')
 summary+='\nSe pausará la sincronización en este navegador. La copia del sitio se conservará.'+(incomplete?'\n'+incomplete+' cierres sin comprobaciones pasarán a pendientes.':'')
 if(!confirm(summary+'\n'+next.cases.filter(c=>!c.deletedAt).length+' averías · '+next.cases.filter(c=>c.deletedAt).length+' en papelera · '+next.fav.length+' favoritos · '+Object.keys(next.notes).length+' notas · '+incoming.length+' PDF en la copia para importar.\nGuarda antes una copia de lo actual. ¿Continuar?'))return
