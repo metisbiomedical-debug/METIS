@@ -6,3 +6,10 @@ src-tauri/gen/
 .env*
 
 /ui/index.html
+*.db*
+*.sqlite*
+*.xlsx
+*.csv
+*.log
+/private/
+/backups/

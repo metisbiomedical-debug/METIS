@@ -1,10 +1,11 @@
 [package]
 name = "metis-desktop"
-version = "0.1.0"
+version = "0.2.1"
 edition = "2021"
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 [dependencies]
+rusqlite = { version = "0.32", features = ["bundled"] }
 tauri = { version = "2", features = [] }
 [features]
 custom-protocol = ["tauri/custom-protocol"]

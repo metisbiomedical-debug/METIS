@@ -1,12 +1,21 @@
-METIS Desktop 0.1.0 · Prototipo local Windows x64 · 21/12/2026
-Interfaz y catálogo adaptados de METIS 0.7.7. Datos locales en IndexedDB de WebView2.
-Sin permisos adicionales de Tauri. Sin conexión al servidor de METIS ni a Drive.
-La aplicación comienza sin las averías y PDF personales del navegador.
-Usar solo datos de prueba. Los enlaces externos del catálogo están desactivados.
-El visor de PDF depende de WebView2. El prototipo no incluye SQLite ni instalador.
-En PowerShell desde esta carpeta, con Node, Rust MSVC y WebView2 instalados
-1. npm.cmd install
-2. npx.cmd tauri build --debug --no-bundle
-3. Si terminó correctamente, ejecutar .\src-tauri\target\debug\metis-desktop.exe
-Se requiere Internet para obtener dependencias. El primer proceso puede tardar varios minutos.
-Para comprobar la persistencia, marcar un favorito de prueba, cerrar la ventana y abrir el mismo ejecutable.
+METIS Desktop 0.2.0 · Piloto Windows x64 · 21/12/2026
+Base de interfaz 0.7.7. Cierra METIS y exporta antes una copia .metis de prueba.
+Este paquete contiene código y recursos gráficos. El catálogo se obtiene exclusivamente
+del ui/index.html de Desktop 0.1.0 que ya está en el PC. No lo compartas.
+Desde la raíz del proyecto original, en develop con Git limpio, ejecuta
+node "RUTA_DE_LA_CARPETA_EXTRAIDA/actualizar.mjs"
+Después, si aparece ACTUALIZACION LOCAL OK, ejecuta
+npm.cmd install
+npx.cmd tauri build --debug --no-bundle
+Si termina correctamente abre .\src-tauri\target\debug\metis-desktop.exe
+
+SQLite v1 · %LOCALAPPDATA%\METIS-Biomedical\Desktop\catalogo-v1.sqlite
+El importador tools/importar.mjs requiere Node 24 o superior y la entrada de la versión
+0.1.0. Verifica contenido y publica la base sin reemplazar otra que ya exista.
+La app lee en modo de solo lectura y mantiene en memoria el catálogo al arrancar.
+Los datos personales, averías y PDF permanecen en IndexedDB bajo el identificador original.
+La copia .metis no incluye la base SQLite del catálogo. Conserva el HTML original.
+Sin sincronización. No se modifican la web ni GitHub. No hay commit ni push automático.
+Un clon nuevo requiere aprovisionar su catálogo autorizado por separado.
+La carpeta client contiene los recursos del ejecutable. No guardar datos privados ahí.
+Validación: comprueba Catálogo, favoritos, avería y PDF de prueba tras reiniciar sin red.
