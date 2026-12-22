@@ -1,5 +1,5 @@
-METIS Desktop 0.4.1 · Piloto Windows x64 · 22/12/2026
-Requiere develop limpio en desktop-v0.4.0. Cierra METIS antes de actualizar.
+METIS Desktop 0.5.0 · Piloto Windows x64 · 22/12/2026
+Requiere develop limpio en desktop-v0.4.1. Cierra METIS antes de actualizar.
 Extrae el ZIP fuera del repositorio. En la raíz del proyecto ejecuta node con la ruta
 al actualizar.mjs extraído. Si confirma el cambio, ejecuta cada paso por separado
 npm.cmd install
@@ -11,14 +11,12 @@ El tercer comando es opcional. Crea un acceso directo en el escritorio del usuar
 al ejecutable debug del proyecto. Si mueves o borras el ejecutable dejará de funcionar.
 No instala servicios ni modifica el inicio de Windows. No sube archivos ni crea commits.
 
-Conserva la copia verificada de la 0.4.0. No hace falta renovar el acceso directo.
-El ejecutable de Windows arranca sin consola, incluso en modo debug.
-Las nuevas copias llevan versión, fecha y hora local con milisegundos.
-Las copias anteriores conservan su nombre. El catálogo se guarda aparte.
-En Datos locales y copias, Comprobar copia lee el perfil y verifica las huellas
-de los PDF sin restaurar. Restaurar copia puede sustituir los datos personales.
-Mantén las copias en privado. No están cifradas. Sin sincronización.
-Prueba aislada con datos sintéticos, SQLite en memoria y acceso a archivos simulado
-node tools/prueba-documentos.cjs
-Prueba en Windows pendiente. Comprueba el acceso directo, el visor, una copia anterior
-y una nueva antes de etiquetar la versión.
+Conserva la copia de la 0.4.1. Revisa los cambios con PDF de prueba.
+Cada revisión mantiene sus modelos y límites de serie y firmware como texto.
+La vigencia se elige manualmente y es independiente de la verificación documental.
+Hay una edición vigente por historial como máximo. Al restaurar una edición vigente,
+su vigencia queda por determinar. Retirar afecta a todas sus vinculaciones.
+El historial completo solo se puede borrar cuando está entero en la papelera.
+Las copias de 0.5.0 deben abrirse en esta versión o en otra compatible posterior.
+No alternes ejecutables anteriores sobre el mismo perfil.
+Sin sincronización. Copias locales sin cifrado. Usa documentación autorizada.
