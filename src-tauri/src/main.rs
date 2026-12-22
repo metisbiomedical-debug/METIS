@@ -1,3 +1,4 @@
+mod copias;
 mod personal;
 use rusqlite::{Connection, OpenFlags};
 use std::path::PathBuf;
@@ -26,7 +27,8 @@ fn catalogo_local() -> Result<Snapshot, String> {
 
 fn main() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![catalogo_local, personal::perfil_sql])
+        .manage(copias::Proceso::default())
+        .invoke_handler(tauri::generate_handler![catalogo_local, personal::perfil_sql, copias::iniciar_copia, copias::bloque_copia, copias::finalizar_copia, copias::cancelar_copia, copias::abrir_copias])
         .run(tauri::generate_context!())
         .expect("Error al iniciar METIS Desktop");
 }

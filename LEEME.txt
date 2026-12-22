@@ -1,18 +1,23 @@
-METIS Desktop 0.3.0 · Piloto local de Windows · 22/12/2026
-Punto de partida desktop-v0.2.1. Incorpora el ajuste de cabecera 0.2.2 y conserva el visor PDF.
-Cierra otras ventanas de METIS. Antes de probar, exporta la copia completa desde Datos locales y copias.
-La copia .metis contiene el perfil y los PDF personales. Conserva además el catálogo local por separado.
-En develop sin cambios, ejecuta con Node el actualizar.mjs de la carpeta extraída fuera del repositorio.
-Después ejecuta npm.cmd install y, solo si termina bien, npx.cmd tauri build --debug --no-bundle
-Inicia .\\src-tauri\\target\\debug\\metis-desktop.exe tras una compilación correcta.
+METIS Desktop 0.3.1 · Piloto Windows x64 · 22/12/2026
+Requiere develop limpio en desktop-v0.3.0. Cierra METIS antes de actualizar.
+Extrae el ZIP fuera del repositorio. En la raíz del proyecto ejecuta node con la ruta
+al actualizar.mjs extraído. Si confirma el cambio, ejecuta cada paso por separado
+npm.cmd install
+npx.cmd tauri build --debug --no-bundle
+node .\tools\acceso.mjs
+.\src-tauri\target\debug\metis-desktop.exe
 
-Al arrancar se crea %LOCALAPPDATA%\\METIS-Biomedical\\Desktop\\personal-v1.sqlite.
-Las averías, los favoritos y las notas se leen desde SQLite con comparación del perfil.
-IndexedDB mantiene una copia de compatibilidad y conserva los PDF y sus vínculos.
-El catálogo catalogo-v1.sqlite sigue siendo de solo lectura. Sin sincronización.
-No alternes ediciones entre versiones. Espera al texto SQLite verificado antes de cerrar.
-Si aparece un error de revisión, cierra las demás ventanas y reinicia. Si persiste,
-conserva los datos locales y el mensaje. No elimines la base ni restaures en caliente.
-Para probar usa un favorito, una avería y una nota ficticios, y un PDF de prueba.
-Confirma que los cuatro reaparecen tras cerrar y abrir sin conexión.
-Piloto para datos de prueba. No incluye cifrado adicional. No subir bases o copias al repositorio.
+El tercer comando es opcional. Crea un acceso directo en el escritorio del usuario
+al ejecutable debug del proyecto. Si mueves o borras el ejecutable dejará de funcionar.
+No instala servicios ni modifica el inicio de Windows. No sube archivos ni crea commits.
+
+Prueba en Datos locales y copias > Crear copia completa. Comprueba el nombre, tamaño
+y carpeta de la confirmación. Usa Abrir carpeta y verifica que el archivo existe.
+El destino es la subcarpeta METIS-Copias de Descargas de Windows. La fecha del nombre
+es UTC. La verificación compara el contenido releído con lo recibido antes de publicar
+el archivo definitivo. No sustituye una prueba de restauración en un entorno separado.
+No restaures sobre una sesión con información sin guardar.
+El archivo .metis incluye perfil y PDF, también los de la papelera. No está cifrado.
+Conserva una copia privada independiente del PC. Guarda el catálogo SQLite aparte.
+Este piloto conserva IndexedDB, las bases de datos SQLite y el visor PDF de 0.3.0.
+No hay sincronización con la web ni con Drive. Usa solo información de prueba.

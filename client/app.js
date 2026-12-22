@@ -653,7 +653,7 @@ function writeVault(state,info,rows=null,replace=false){
 }
 function readVault(){return new Promise((ok,fail)=>{let r=docDB.transaction('profile').objectStore('profile').get('main');r.onsuccess=()=>ok(r.result);r.onerror=()=>fail(r.error)})}
 function storageLine(){
-$('storage').textContent=blocked03?'SQLite pendiente · Reinicia METIS':pending03?'Guardando cambios…':localOK?'METIS Desktop 0.3.0 · SQLite verificado · Datos locales':'Error de guardado · Conserva una copia'
+$('storage').textContent=blocked03?'SQLite pendiente · Reinicia METIS':pending03?'Guardando cambios…':localOK?'METIS Desktop 0.3.1 · SQLite verificado · Datos locales':'Error de guardado · Conserva una copia'
 }
 function save(change=true){
 if(!vaultReady)return
@@ -828,10 +828,10 @@ async function sync74(force){
 }
 function dashboard(){
 setTimeout(capacity,0)
-return `<div class="vault">${docError?'<p class="notice">'+esc(docError)+'</p>':''}<div class="vaultHero"><small>METIS Desktop · v0.3.0</small><h2>Tu biblioteca personal</h2><p>${caseList72().length} averías · ${caseList72(true).length} en papelera · ${st.fav.length} favoritos · ${Object.keys(st.notes).length} notas · ${documentsLocal.length} PDF personales</p><div class="line"><button onclick="backup()">Crear copia completa</button><button onclick="restore()">Restaurar copia</button></div></div>
-<div class="card"><h3>METIS Desktop · 0.3.0</h3><p>SQLite local · ${data.length} registros de catálogo</p><p>${st.cases.length} averías (incluida la papelera) · ${st.fav.length} favoritos · ${Object.keys(st.notes).length} notas</p><p>PDF y copia de compatibilidad en IndexedDB. Sin sincronización. Utiliza datos de prueba.</p></div><div class="vaultCols"><div class="card"><h3>Copia de seguridad</h3><p>Última copia generada<br><b>${stamp(vaultInfo.backup)}</b></p><p>${vaultInfo.changed>vaultInfo.backup?'Hay cambios pendientes de copia.':vaultInfo.backup?'Sin cambios de contenido pendientes.':'Aún no has generado una copia.'}</p><small>Comprueba que se completó la descarga. El archivo .metis contiene tus datos, preferencias, vínculos y todas las revisiones de tus PDF. Guárdalo en privado, sin cifrar queda legible para quien lo tenga.</small></div>
+return `<div class="vault">${docError?'<p class="notice">'+esc(docError)+'</p>':''}<div class="vaultHero"><small>METIS Desktop · v0.3.1</small><h2>Tu biblioteca personal</h2><p>${caseList72().length} averías · ${caseList72(true).length} en papelera · ${st.fav.length} favoritos · ${Object.keys(st.notes).length} notas · ${documentsLocal.length} PDF personales</p><div class="line"><button onclick="backup()">Crear copia completa</button><button onclick="restore()">Restaurar copia</button></div></div>
+<div class="card"><h3>METIS Desktop · 0.3.1</h3><p>SQLite local · ${data.length} registros de catálogo</p><p>${st.cases.length} averías (incluida la papelera) · ${st.fav.length} favoritos · ${Object.keys(st.notes).length} notas</p><p>PDF y copia de compatibilidad en IndexedDB. Sin sincronización. Utiliza datos de prueba.</p></div><div class="vaultCols"><div class="card"><h3>Copia de seguridad</h3><p>${vaultInfo.receipt031?'Última copia verificada al guardar':'Última copia registrada'}<br><b>${stamp(vaultInfo.backup)}</b></p><p>${vaultInfo.changed>vaultInfo.backup?'Hay cambios pendientes de copia.':vaultInfo.backup?'Sin cambios de contenido pendientes.':'Aún no has generado una copia.'}</p>${vaultInfo.receipt031?'<p style="overflow-wrap:anywhere">'+esc(vaultInfo.receipt031.name)+' · '+esc(bytes(vaultInfo.receipt031.size))+'<br>'+esc(vaultInfo.receipt031.folder)+'</p>':''}<p><button onclick="abrirCopias031()">Abrir carpeta de copias</button></p><small>El archivo .metis contiene tus datos, preferencias, vínculos y todas las revisiones de tus PDF. Guárdalo en privado, sin cifrar queda legible para quien lo tenga.</small></div>
 <div class="card"><h3>Almacenamiento</h3><p>Datos y PDF personales · <b>${bytes(new Blob([JSON.stringify(st)]).size+documentsLocal.reduce((n,d)=>n+d.file.size,0))}</b></p><div id="quota">Consultando el navegador…</div><p id="persistInfo"></p><button id="persistBtn" onclick="persistVault()">Solicitar almacenamiento persistente</button></div></div>
-<div class="card"><h3>Actualizar desde la v0.6.x</h3><p>Usa Restaurar copia con el archivo .metis de la versión anterior. Si tus datos ya aparecen, comprueba el contenido antes de restaurar.</p><h3>Actualizar desde la v0.5.0</h3><p>En la versión anterior, exporta tus datos desde Mis datos y tus PDF desde Manuales. Aquí puedes seleccionar los dos JSON juntos o importarlos por separado.</p><button onclick="restore()">Importar archivos anteriores</button><p class="sub">El catálogo viene incluido. Esta biblioteca es local. Borrar los datos del navegador puede eliminarla incluso con almacenamiento persistente.</p></div>
+<div class="card"><h3>Actualizar desde la v0.6.x</h3><p>Usa Restaurar copia con el archivo .metis de la versión anterior. Si tus datos ya aparecen, comprueba el contenido antes de restaurar.</p><h3>Actualizar desde la v0.5.0</h3><p>En la versión anterior, exporta tus datos desde Mis datos y tus PDF desde Manuales. Aquí puedes seleccionar los dos JSON juntos o importarlos por separado.</p><button onclick="restore()">Importar archivos anteriores</button><p class="sub">El catálogo SQLite se conserva aparte del archivo .metis. Esta biblioteca es local. Borrar los datos del navegador puede eliminarla incluso con almacenamiento persistente.</p></div>
 <div class="card"><h3>Catálogo v1.1</h3><p>${total(0)} modelos principales · ${total(5)} fichas auxiliares · ${total(7)} en archivo</p><button onclick="go(4)">Revisar catálogo</button> <button onclick="openArchive()">Archivo de referencias</button></div></div>`
 }
 async function capacity(){
@@ -847,13 +847,60 @@ async function busy(task){
 let box=document.createElement('dialog');box.textContent='Comprobando datos y documentos…';document.body.append(box);box.oncancel=e=>e.preventDefault();box.showModal()
 try{await task()}catch(err){alert('Operación interrumpida. '+(err?.message||'Comprueba el archivo y la cuota disponible.'))}finally{box.remove()}
 }
-function backup(){busy(async()=>{
-let time=Date.now(),rows=rawDocs(),manifest={format:'METIS',schema:1,version:'0.3.0',catalogo:'1.1',created:time,info:{...vaultInfo,backup:time},state:st,docs:rows.map(({file,...d})=>({...d,size:file.size}))}
-let json=new Blob([JSON.stringify(manifest)]),head='METIS061'+String(json.size).padStart(12,'0')+await digest(json)
-let file=new Blob([head,json,...rows.map(d=>d.file)],{type:'application/octet-stream'})
-let a=document.createElement('a');a.href=URL.createObjectURL(file);a.download='METIS_'+new Date().toISOString().slice(0,19).replaceAll(':','-')+'.metis';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
-vaultInfo.backup=time;save(false);render();msg('Copia generada · Comprueba la descarga')
-})}
+async function abrirCopias031(){
+ try{await window.__TAURI__.core.invoke('abrir_copias')}
+ catch(e){alert('No se pudo abrir la carpeta. '+String(e))}
+}
+async function backup(){
+ const box=document.createElement('dialog')
+ box.textContent='Comprobando datos y documentos…'
+ box.oncancel=e=>e.preventDefault()
+ document.body.append(box);box.showModal()
+ const api=window.__TAURI__.core
+ let started=false,receipt=null,warning=''
+ try{
+  await queue03
+  if(!docReady||!localOK||blocked03)throw Error('Revisa el almacenamiento antes de crear una copia completa.')
+  checkRevision74(await readVault())
+  const time=Date.now(),rows=rawDocs(),snapshot=structuredClone(st)
+  const manifest={format:'METIS',schema:1,version:'0.3.1',catalogo:'1.1',created:time,info:{id:vaultInfo.id,backup:time,changed:vaultInfo.changed},state:snapshot,docs:rows.map(({file,...d})=>({...d,size:file.size}))}
+  const json=new Blob([JSON.stringify(manifest)])
+  const head='METIS061'+String(json.size).padStart(12,'0')+await digest(json)
+  const file=new Blob([head,json,...rows.map(d=>d.file)],{type:'application/octet-stream'})
+  const check=await unpack(file)
+  validateState({...check.state,version:'0.4',catalogo:'1.1'})
+  await verifiedRows(check.docs,false)
+  const fecha=new Date(time).toISOString().slice(0,23).replace(/[:.]/g,'-')
+  await api.invoke('iniciar_copia',{total:file.size,fecha})
+  started=true
+  for(let offset=0;offset<file.size;offset+=1048576){
+   box.textContent='Guardando copia · '+Math.floor(100*offset/file.size)+' %'
+   await api.invoke('bloque_copia',new Uint8Array(await file.slice(offset,offset+1048576).arrayBuffer()))
+  }
+  box.textContent='Verificando el archivo guardado…'
+  const [name,folder,size]=await api.invoke('finalizar_copia')
+  started=false
+  need(size===file.size)
+  receipt={name,folder,size}
+  const info={...vaultInfo,backup:time,receipt031:receipt}
+  await writeVault(st,info)
+  vaultInfo=info
+  render()
+ }catch(err){
+  if(started)await api.invoke('cancelar_copia').catch(()=>{})
+  warning=String(err?.message||err)
+ }finally{box.remove()}
+ if(!receipt){
+  pop('Copia sin confirmar','<p>'+esc(warning)+'</p><p>No se ha registrado una nueva copia verificada.</p>')
+  return
+ }
+ pop('Copia guardada y verificada',
+  '<p style="overflow-wrap:anywhere"><b>'+esc(receipt.name)+'</b><br>'+esc(bytes(receipt.size))+' · '+fmt(receipt.size)+' bytes</p>'+
+  '<p style="overflow-wrap:anywhere">'+esc(receipt.folder)+'</p>'+
+  (warning?'<p class="notice">Archivo válido. No se pudo confirmar la actualización del historial. '+esc(warning)+'</p>':'')+
+  '<p>La copia contiene el perfil y los PDF personales. El catálogo se conserva por separado.</p>'+
+  '<div class="line"><button class="primary" onclick="abrirCopias031()">Abrir carpeta</button><button onclick="modal.close()">Cerrar</button></div>')
+}
 async function unpack(file){
 let head=await file.slice(0,84).text();need(/^METIS061[0-9]{12}[a-f0-9]{64}$/.test(head))
 let pos=84+Number(head.slice(8,20)),json=file.slice(84,pos)
