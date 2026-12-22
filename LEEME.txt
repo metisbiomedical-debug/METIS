@@ -1,21 +1,18 @@
-METIS Desktop 0.2.0 · Piloto Windows x64 · 21/12/2026
-Base de interfaz 0.7.7. Cierra METIS y exporta antes una copia .metis de prueba.
-Este paquete contiene código y recursos gráficos. El catálogo se obtiene exclusivamente
-del ui/index.html de Desktop 0.1.0 que ya está en el PC. No lo compartas.
-Desde la raíz del proyecto original, en develop con Git limpio, ejecuta
-node "RUTA_DE_LA_CARPETA_EXTRAIDA/actualizar.mjs"
-Después, si aparece ACTUALIZACION LOCAL OK, ejecuta
-npm.cmd install
-npx.cmd tauri build --debug --no-bundle
-Si termina correctamente abre .\src-tauri\target\debug\metis-desktop.exe
+METIS Desktop 0.3.0 · Piloto local de Windows · 22/12/2026
+Punto de partida desktop-v0.2.1. Incorpora el ajuste de cabecera 0.2.2 y conserva el visor PDF.
+Cierra otras ventanas de METIS. Antes de probar, exporta la copia completa desde Datos locales y copias.
+La copia .metis contiene el perfil y los PDF personales. Conserva además el catálogo local por separado.
+En develop sin cambios, ejecuta con Node el actualizar.mjs de la carpeta extraída fuera del repositorio.
+Después ejecuta npm.cmd install y, solo si termina bien, npx.cmd tauri build --debug --no-bundle
+Inicia .\\src-tauri\\target\\debug\\metis-desktop.exe tras una compilación correcta.
 
-SQLite v1 · %LOCALAPPDATA%\METIS-Biomedical\Desktop\catalogo-v1.sqlite
-El importador tools/importar.mjs requiere Node 24 o superior y la entrada de la versión
-0.1.0. Verifica contenido y publica la base sin reemplazar otra que ya exista.
-La app lee en modo de solo lectura y mantiene en memoria el catálogo al arrancar.
-Los datos personales, averías y PDF permanecen en IndexedDB bajo el identificador original.
-La copia .metis no incluye la base SQLite del catálogo. Conserva el HTML original.
-Sin sincronización. No se modifican la web ni GitHub. No hay commit ni push automático.
-Un clon nuevo requiere aprovisionar su catálogo autorizado por separado.
-La carpeta client contiene los recursos del ejecutable. No guardar datos privados ahí.
-Validación: comprueba Catálogo, favoritos, avería y PDF de prueba tras reiniciar sin red.
+Al arrancar se crea %LOCALAPPDATA%\\METIS-Biomedical\\Desktop\\personal-v1.sqlite.
+Las averías, los favoritos y las notas se leen desde SQLite con comparación del perfil.
+IndexedDB mantiene una copia de compatibilidad y conserva los PDF y sus vínculos.
+El catálogo catalogo-v1.sqlite sigue siendo de solo lectura. Sin sincronización.
+No alternes ediciones entre versiones. Espera al texto SQLite verificado antes de cerrar.
+Si aparece un error de revisión, cierra las demás ventanas y reinicia. Si persiste,
+conserva los datos locales y el mensaje. No elimines la base ni restaures en caliente.
+Para probar usa un favorito, una avería y una nota ficticios, y un PDF de prueba.
+Confirma que los cuatro reaparecen tras cerrar y abrir sin conexión.
+Piloto para datos de prueba. No incluye cifrado adicional. No subir bases o copias al repositorio.
