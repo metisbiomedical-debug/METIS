@@ -1,12 +1,12 @@
-METIS Desktop 0.9.0 · Piloto Windows · Solo local
-Requiere develop limpio y etiqueta desktop-v0.8.0. Conserva una copia .metis comprobada y el catálogo base aparte.
+METIS Desktop 0.10.0 · Piloto Windows · Solo local
+Requiere develop limpio y etiqueta desktop-v0.9.0. Conserva una copia .metis comprobada y el catálogo base aparte.
 Con METIS cerrado, extrae el paquete fuera del proyecto y ejecuta actualizar.mjs desde la raíz.
 npm.cmd install
 node tools/prueba-documentos.cjs
 npx.cmd tauri build --debug --no-bundle
 .\src-tauri\target\debug\metis-desktop.exe
 
-Mis datos > Actividad local. Cada instalación inicia un registro de cambios desde su primera apertura en esta versión.
+Mis datos > Actividad local. Cada instalación inicia un registro de cambios desde la versión 0.9.0.
 El identificador aleatorio reside en personal-v1.sqlite y se conserva al restaurar un .metis. No clones la base entre PC.
 Se registra una fila por entidad cambiada y guardado, con clave, revisión, revisión anterior, operación y hora UTC.
 Se siguen averías, notas, favoritos, catálogo personal, archivo, documentos, referencias y vínculos.
@@ -21,3 +21,9 @@ Comprobar copia lista METIS-Copias por fecha. Otra carpeta mantiene el selector 
 Con la app cerrada ejecuta node tools/verificar-perfil.mjs para comprobar la base.
 El catálogo base se conserva aparte. No introduzcas datos de pacientes ni credenciales. La ficha no acredita aptitud clínica.
 PDF.js 5.6.205 (Mozilla, Apache-2.0, licencias en client/pdfjs).
+
+Catálogo > Catálogo común. Consulta local del catálogo 1.1, edición 1.1.0, incluidas las variantes y el archivo.
+El identificador metis:equipo:EQ-xxxx conserva la referencia original. Las altas LOC permanecen en Mis cambios.
+Al desplegar una ficha puedes comparar los valores originales y personales. Las correcciones son de ficha completa.
+El motor admite futuras correcciones de tipo y familia incluidas en el código y aplicadas en memoria por orden.
+Esta entrega no altera el catálogo SQLite, no incluye nuevas correcciones ni envía contenidos. No hay servidor comunitario todavía.

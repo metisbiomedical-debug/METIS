@@ -1,1 +1,1 @@
-{"name":"metis-desktop","version":"0.9.0","private":true,"devDependencies":{"@tauri-apps/cli":"2.13.1"}}
+{"name":"metis-desktop","version":"0.10.0","private":true,"devDependencies":{"@tauri-apps/cli":"2.13.1"}}
