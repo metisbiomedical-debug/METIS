@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'self';worker-src 'self';manifest-src 'self';connect-src ipc: http://ipc.localhost https://ipc.localhost;style-src 'unsafe-inline';object-src blob:;frame-src blob:;img-src 'self' data:"><meta name="theme-color" content="#142d68"><link rel="icon" href="/192.png"><link rel="apple-touch-icon" href="/192.png"><title>METIS Desktop · Prueba local</title>
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'self';worker-src 'self';manifest-src 'self';font-src 'self' blob: data:;connect-src 'self' ipc: http://ipc.localhost https://ipc.localhost;style-src 'unsafe-inline';object-src blob:;frame-src blob:;img-src 'self' data:"><meta name="theme-color" content="#142d68"><link rel="icon" href="/192.png"><link rel="apple-touch-icon" href="/192.png"><title>METIS Desktop · Prueba local</title>
 <style>
 *{box-sizing:border-box}body{--bg:#f4f7f9;--paper:white;--ink:#152e3b;--muted:#546c7a;--line:#dfe7ea;--accent:#00766e;--pale:#def4ef;margin:0;color:var(--ink);background:var(--bg);font:16px/1.45 system-ui,sans-serif}
 body.dark{--bg:#101d26;--paper:#192b35;--ink:#edf5f8;--muted:#afc5ce;--line:#344953;--accent:#56ddc7;--pale:#153f41}
@@ -13,7 +13,7 @@ header{padding:0;min-height:auto}.wrap{height:76px;display:flex;align-items:cent
 nav{display:flex;align-items:stretch;height:100%;gap:8px}nav button{width:auto;gap:7px;margin:0;padding:0 13px;border-radius:0;border-bottom:3px solid transparent;border-top:3px solid transparent}nav button.active{background:none;color:var(--accent);border-bottom-color:currentColor}
 .avatar{padding:0;font-size:14px;display:grid}.primary{background:#2957d9;color:white}.primary:hover{background:#2046b9}
 .hero{background:linear-gradient(112deg,#102760,#1947b3 61%,#3159d1);padding:38px 4%;margin-bottom:22px;border-radius:21px}.hero:before{display:none}.hero h1{font-size:clamp(28px,3vw,40px);font-weight:650;line-height:1.16;letter-spacing:-1.3px}.hero p{color:#d5e4ff;position:relative;font-size:15px;margin-top:8px}
-canvas{position:absolute;right:0;top:0;width:54%;height:100%;pointer-events:none}
+.hero canvas{position:absolute;right:0;top:0;width:54%;height:100%;pointer-events:none}
 .search{width:60%;padding:5px 16px;margin-top:25px;border-radius:12px;max-width:620px}.search input{padding:11px 0}.search button{padding:4px 8px;color:#425573;background:#eff3fa;border:0}
 .hero.inner{background:none;color:var(--ink);display:flex;align-items:center;justify-content:space-between;padding:0;gap:16px;border-radius:0;overflow:visible}.inner h1{font-size:30px}.inner canvas,.inner p{display:none}.inner .search{margin:0;width:44%;border:1px solid var(--line);padding:2px 12px}
 .actions,.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}.actions button{padding:18px 16px;justify-content:flex-start;text-align:left;border-radius:14px;gap:14px;font-size:15px}.actions small{margin-top:3px}.actions i{width:43px;height:43px}
@@ -110,6 +110,20 @@ dialog.pdf021[open]{display:flex;flex-direction:column}
 .pdf021 .close021:hover{background:#b82035;color:white}
 .pdf021 button:focus-visible{outline:3px solid #4693ed;outline-offset:1px}
 .pdf021 iframe{flex:1;min-height:0;width:100%;border:0;display:block}
+.head71,.badge71,.nav71{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.head71{justify-content:space-between}
+.badge71{font-size:13px;font-weight:650;border-radius:20px;padding:4px 12px;border:1px solid currentColor}
+.badge71 b{font-size:16px;line-height:1.2}
+.amber{color:#8f4404;background:#fff2cf}.green{color:#05664b;background:#d7f9e9}.blue{color:#164d9c;background:#e1eeff}.violet{color:#603596;background:#efe5ff}.slate{color:#46516b;background:#edf0f7}
+.dark .amber{color:#ffcf74;background:#392c19}.dark .green{color:#68e9be;background:#103934}.dark .blue{color:#97c7ff;background:#172f51}.dark .violet{color:#d7b8ff;background:#362653}.dark .slate{color:#ced9ed;background:#2c384f}
+#caseform #draft70{display:block;width:100%;max-width:100%;box-sizing:border-box;min-height:180px;line-height:1.6;margin:12px 0}
+.pdf021 .controls021{flex-wrap:wrap}
+.pdf021 .nav71{margin:auto;gap:4px}
+.pdf021 .nav71 button{border:1px solid var(--line);padding:4px 10px}
+.pdf021 .nav71 button:disabled{opacity:.42}
+.pdf021 .nav71 input{width:80px;margin:0}
+.sheet71{overflow:auto;flex:1;min-height:0;padding:12px;background:#374151;color:white;text-align:center}
+.sheet71 canvas{display:block;margin:auto;max-width:none;height:auto}
 </style><style>
 dialog:has(#caseform){width:min(780px,96vw)}
 #caseform .grid70{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
@@ -122,6 +136,20 @@ dialog:has(#caseform){width:min(780px,96vw)}
 #caseform .foot70{padding-top:10px;justify-content:space-between}
 #caseform .line{flex-wrap:wrap}
 @media(max-width:600px){#caseform .grid70{grid-template-columns:100%}}
+.head71,.badge71,.nav71{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.head71{justify-content:space-between}
+.badge71{font-size:13px;font-weight:650;border-radius:20px;padding:4px 12px;border:1px solid currentColor}
+.badge71 b{font-size:16px;line-height:1.2}
+.amber{color:#8f4404;background:#fff2cf}.green{color:#05664b;background:#d7f9e9}.blue{color:#164d9c;background:#e1eeff}.violet{color:#603596;background:#efe5ff}.slate{color:#46516b;background:#edf0f7}
+.dark .amber{color:#ffcf74;background:#392c19}.dark .green{color:#68e9be;background:#103934}.dark .blue{color:#97c7ff;background:#172f51}.dark .violet{color:#d7b8ff;background:#362653}.dark .slate{color:#ced9ed;background:#2c384f}
+#caseform #draft70{display:block;width:100%;max-width:100%;box-sizing:border-box;min-height:180px;line-height:1.6;margin:12px 0}
+.pdf021 .controls021{flex-wrap:wrap}
+.pdf021 .nav71{margin:auto;gap:4px}
+.pdf021 .nav71 button{border:1px solid var(--line);padding:4px 10px}
+.pdf021 .nav71 button:disabled{opacity:.42}
+.pdf021 .nav71 input{width:80px;margin:0}
+.sheet71{overflow:auto;flex:1;min-height:0;padding:12px;background:#374151;color:white;text-align:center}
+.sheet71 canvas{display:block;margin:auto;max-width:none;height:auto}
 </style><body><header><div class="wrap"><button onclick="go(6)" class="plain line logo" aria-label="METIS · Inicio"><span class="crest"><img id="seal" alt="" src="/192.png"></span>METIS</button><nav id="nav"></nav><button class="push primary" onclick="formCase()" id="newcase"></button><button class="plain" id="theme" aria-label="Cambiar tema" onclick="theme()"></button><button title="Perfil y datos" aria-label="Perfil y datos" title="Mis datos" aria-label="Mis datos" class="avatar" onclick="go(5)">M</button></div></header>
 <main><article><div id="hero" class="hero"><canvas id="wave" width="1260" height="520"></canvas><h1 id="title"></h1><p>Tu biblioteca de electromedicina</p><div class="line search" id="search"><span id="glass"></span><input id="q" type="search" aria-label="Buscar" autocomplete="off"><button onclick="q.focus()" aria-label="Foco de búsqueda">/</button></div></div><div id="tools"></div><div id="columns" class="row" hidden></div><div id="results"></div><footer class="status" id="storage"></footer></article></main><dialog id="modal"></dialog><div role="status" id="toast"></div>
 <script src="biblioteca.js"></script><script src="boot.js"></script></body></html><!--ISC License

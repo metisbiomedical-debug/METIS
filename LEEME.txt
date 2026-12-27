@@ -1,4 +1,4 @@
-METIS Desktop 0.7.0 · Piloto Windows
+METIS Desktop 0.7.1 · Piloto Windows
 Desde develop limpia y etiquetada desktop-v0.6.2. Guarda la copia .metis comprobada y el catálogo aparte.
 Con METIS cerrado, extrae el paquete fuera del proyecto y ejecuta actualizar.mjs desde la raíz.
 npm.cmd install
@@ -8,8 +8,8 @@ npx.cmd tauri build --debug --no-bundle
 
 Averías · La ficha admite código, pruebas, hipótesis, causa confirmada, intervención, repuestos y resultados.
 Se mantiene el texto conjunto de las fichas anteriores. Al volver a guardar un cierre se solicitan las comprobaciones y la confirmación.
-Cada avería admite una revisión identificada por su contenido y una página del PDF. El salto depende del visor de Windows.
-El borrador editable se genera localmente. Copiar no guarda cambios ni envía datos. La edición del borrador es temporal.
+Cada avería admite una revisión identificada por su contenido y una página del PDF. La página física del PDF se abre con PDF.js 5.6.205 (Mozilla, Apache-2.0, licencias en client/pdfjs). El visor completo se abre desde el inicio. La vista por página es una imagen sin búsqueda de texto. Comprueba el número de página, la revisión y la aplicabilidad.
+El parte breve editable se genera localmente. Copiar no guarda cambios ni envía datos. La edición del borrador es temporal.
 El estado registrado no acredita aptitud clínica. No incluyas identificadores privados.
 Después de cerrar METIS, comprueba el perfil con node tools/verificar-perfil.mjs y el catálogo con node tools/catalogo.mjs verificar.
 Las copias .metis no están cifradas. Conserva una copia de la versión anterior por separado.
