@@ -1,7 +1,7 @@
 const vm=require('vm'),fs=require('fs'),assert=require('assert/strict'),{DatabaseSync}=require('node:sqlite')
 const src=fs.readFileSync('client/app.js','utf8')
 function part(a,b){let start=src.indexOf(a);assert(start>=0);let stop=src.indexOf(b,start);assert(stop>start);return src.slice(start,stop)}
-const js=part('function draft70','function formCase')+part('function need(test)','function restore()')+part('function validateState','function draw()')+part('async function fingerprint','function editDoc(')+part('function cleanCases74','function dashboard')+part('let index04=','async function readVault')+part('function choose062','async function initDocs')+part('const rawDocs=','function writeVault(')
+const js=part('function draft70','function formCase')+part('function need(test)','function restore()')+part('function catalogMap80','function draw()')+part('async function fingerprint','function editDoc(')+part('function cleanCases74','function dashboard')+part('let index04=','async function readVault')+part('function choose062','async function initDocs')+part('const rawDocs=','function writeVault(')
 const sql=new DatabaseSync(':memory:'),read=p=>fs.readFileSync('src-tauri/src/'+p,'utf8')
 sql.exec('PRAGMA trusted_schema=OFF; PRAGMA foreign_keys=ON;'+read('schema.sql')+read('docs.sql'))
 function commit(indice){
@@ -56,6 +56,12 @@ assert.throws(()=>a.choose062(profile,{...profile,info:{}}))
 assert.throws(()=>a.choose062(null,profile))
 let file=new Blob(['%PDF-1.6\n','z'.repeat(1400000)]),hash=await a.fingerprint(file)
 let doc={file,hash,series:hash,revision:1,eq:['TEST','TEST2'],status:'test',type:'test',scope:'',title:'Prueba «ñ» Ó \n',ref:''}
+const custom='LOC-'+'f'.repeat(12)
+Object.assign(a,{fields80:['kind','marca','modelo','familia','tipo','grupo'],norm:s=>s,types:['Equipo'],areas:['Laboratorio']})
+const entry={id:custom,kind:'Analizador',marca:'Prueba',modelo:'X1',familia:'Análisis',tipo:'Equipo',grupo:'Laboratorio'}
+assert.throws(()=>a.catalogMap80([entry,entry]))
+assert.throws(()=>a.catalogMap80([{...entry,id:'BAD'}]))
+assert.match(a.draft70({sym:'Prueba',action:'Se cambia la batería.',parts:'BAT-001',state:'Abierta'}),/batería \(ref. BAT-001\)/)
 await save([])
 await a.backup();assert(saved,result)
 let [row]=await save([doc]);assert(!row.file);assert.equal(row.size,file.size)
@@ -69,18 +75,24 @@ await assert.rejects(save([{...both[1],revision:1}]))
 const old70={id:'INC-2026-0001',eq:'TEST',date:'1/1/2026',sym:'Test',fw:'',tests:'',checks:'Texto anterior',state:'Abierta'}
 a.st.cases=[old70,{...old70,id:'INC-2026-0002',case70:true,legacyChecks:'',manualHash:row.hash,manualLabel:'Manual',pdfPage:'12',action:'Revisión',cause:'',hypothesis:'Cable',parts:'P-123',errorCode:'T-1'}]
 assert.throws(()=>a.validateState({...a.st,version:'0.4',catalogo:'1.1',cases:[{...a.st.cases[1],pdfPage:'-1'}]}))
+a.st.catalog80=[entry];a.st.notes[custom]='Nota local'
 const trash=await save(both.map(d=>({...d,deletedAt:123})));assert.equal(trash[1].deletedAt,123)
 await a.backup();assert(result.includes('Abrir carpeta'),result)
 const original=new Blob(all),before=JSON.stringify(a.rawDocs())
+const localCopy=await a.unpack(original)
+localCopy.docs[0].eq=[custom]
+const restored=await a.verifiedRows(localCopy.docs,false,a.catalogMap80(localCopy.state.catalog80))
+assert.equal(restored[0].eq[0],custom)
+await assert.rejects(a.verifiedRows(localCopy.docs,false))
 const report=await a.inspect041(original)
-assert.equal(report.trash,2);assert.equal(report.pdfs,2);assert.equal(report.notes,1)
-assert.equal(report.version,'0.7.1')
+assert.equal(report.trash,2);assert.equal(report.pdfs,2);assert.equal(report.notes,2);assert.equal(report.changes,1)
+assert.equal(report.version,'0.8.0')
 await assert.rejects(a.inspect041(original.slice(0,-1)))
 const altered=new Uint8Array(await original.arrayBuffer());altered[altered.length-1]^=1
 await assert.rejects(a.inspect041(new Blob([altered])))
 assert.equal(JSON.stringify(a.rawDocs()),before)
 let parsed=await a.unpack(new Blob(all)),checked=await a.verifiedRows(parsed.docs,false)
-assert.equal(parsed.state.cases[0].checks,'Texto anterior')
+assert.equal(parsed.state.catalog80[0].id,custom);assert.equal(parsed.state.cases[0].checks,'Texto anterior')
 assert.equal(parsed.state.cases[1].manualHash,row.hash)
 assert.equal(parsed.state.cases[1].pdfPage,'12')
 assert.equal(parsed.state.cases[1].parts,'P-123')

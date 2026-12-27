@@ -36,7 +36,7 @@ async function page71(box,toolbar,cross,url,source,target){
  field.value=target
  let book,job,paint,zoom=1,seq=0,current=target,disposed=false
  function stop(){
-  disposed=true;seq++;paint?.cancel();job?.destroy().catch(()=>{})
+  clearTimeout(redraw);disposed=true;seq++;paint?.cancel();job?.destroy().catch(()=>{})
  }
  box.addEventListener('close',()=>{if(!disposed)stop()},{once:true})
  full.onclick=()=>{
@@ -46,21 +46,22 @@ async function page71(box,toolbar,cross,url,source,target){
  function notice(message){
   const p=document.createElement('p');p.textContent=message;pane.replaceChildren(p)
  }
- async function show(n){
+ async function show(n,prior=null){
+  clearTimeout(redraw)
   if(!book||disposed)return
   const serial=++seq
   paint?.cancel()
-  prev.disabled=next.disabled=true
+  if(!prior)prev.disabled=next.disabled=true
   if(!Number.isInteger(n)||n<1||n>book.numPages){
    notice('La página solicitada no existe. El PDF tiene '+book.numPages+' página(s). Introduce una página válida o pulsa PDF completo.')
    return
   }
   current=n;field.value=n
-  notice('Abriendo página '+n+'…')
+  if(!prior)notice('Abriendo página '+n+'…')
   try{
    const page=await book.getPage(n)
    if(serial!==seq)return
-   const base=page.getViewport({scale:1}),width=Math.max(280,Math.min(pane.clientWidth-34,1100))*zoom
+   const base=page.getViewport({scale:1}),width=prior?parseFloat(prior.style.width):Math.max(280,Math.min(pane.clientWidth-34,1100))*zoom
    const scale=Math.min(width/base.width*Math.max(1,devicePixelRatio),Math.sqrt(12000000/(base.width*base.height)),8192/Math.max(base.width,base.height))
    const viewport=page.getViewport({scale}),canvas=document.createElement('canvas')
    canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height)
@@ -68,15 +69,62 @@ async function page71(box,toolbar,cross,url,source,target){
    paint=page.render({canvasContext:canvas.getContext('2d'),viewport})
    await paint.promise
    if(serial!==seq)return
-   pane.replaceChildren(canvas);pane.scrollTo(0,0);page.cleanup()
+   canvas.style.aspectRatio=base.width+' / '+base.height
+   const left=pane.scrollLeft,top=pane.scrollTop
+   pane.replaceChildren(canvas);pane.scrollTo(prior?left:0,prior?top:0);page.cleanup()
    prev.disabled=n===1;next.disabled=n===book.numPages
-  }catch(e){if(serial===seq)notice('No se pudo mostrar la página '+n+'. Usa PDF completo y localízala manualmente.')}
+  }catch(e){if(serial===seq&&!prior)notice('No se pudo mostrar la página '+n+'. Usa PDF completo y localízala manualmente.')}
  }
  prev.onclick=()=>show(current-1);next.onclick=()=>show(current+1)
  field.onchange=()=>show(Number(field.value))
  field.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();field.blur()}}
- minus.onclick=()=>{zoom=Math.max(.5,zoom-.25);show(current)}
- plus.onclick=()=>{zoom=Math.min(3,zoom+.25);show(current)}
+ let wheelZoom=true,redraw,drag
+ const mode=document.createElement('button'),percent=document.createElement('button')
+ controls.insertBefore(percent,plus);controls.insertBefore(mode,full)
+ pane.style.overflowAnchor='none'
+ pane.style.overscrollBehavior='contain'
+ pane.style.cursor='grab'
+ percent.title='Restablecer al 100 %'
+ mode.title='Cambia la función de la rueda. Arrastra la página para desplazarte. Ctrl + rueda siempre amplía o reduce.'
+ function labels(){
+  percent.textContent=Math.round(zoom*100)+' %'
+  mode.textContent=wheelZoom?'Rueda · Zoom':'Rueda · Desplazar'
+  mode.setAttribute('aria-pressed',String(wheelZoom))
+  minus.disabled=zoom<=.5;plus.disabled=zoom>=3
+ }
+ labels()
+ mode.onclick=()=>{wheelZoom=!wheelZoom;labels()}
+ function resizePage(value,event){
+  const paper=pane.querySelector('canvas')
+  if(!paper||disposed)return
+  const factor=Math.min(3,Math.max(.5,Math.round(value*100)/100))
+  if(factor===zoom)return
+  const r=paper.getBoundingClientRect(),frame=pane.getBoundingClientRect()
+  const x=event?.clientX??frame.left+pane.clientWidth/2,y=event?.clientY??frame.top+pane.clientHeight/2
+  const u=(x-r.left)/r.width,v=(y-r.top)/r.height
+  clearTimeout(redraw);seq++;paint?.cancel()
+  paper.style.width=(parseFloat(paper.style.width)*factor/zoom)+'px'
+  zoom=factor;labels()
+  const a=paper.getBoundingClientRect()
+  pane.scrollLeft+=a.left+a.width*u-x
+  pane.scrollTop+=a.top+a.height*v-y
+  redraw=setTimeout(()=>show(current,paper),160)
+ }
+ minus.onclick=()=>resizePage(zoom-.25);plus.onclick=()=>resizePage(zoom+.25)
+ percent.onclick=()=>resizePage(1)
+ pane.addEventListener('wheel',e=>{
+  if((!wheelZoom&&!e.ctrlKey)||!e.deltaY||e.shiftKey)return
+  e.preventDefault()
+  const delta=e.deltaY*(e.deltaMode===1?32:e.deltaMode===2?100:1)
+  resizePage(zoom*Math.exp(-Math.max(-120,Math.min(120,delta))*.0018),e)
+ },{passive:false})
+ pane.onpointerdown=e=>{
+  if(e.target.tagName!=='CANVAS'||e.button!==0||e.pointerType!=='mouse')return
+  e.preventDefault();pane.setPointerCapture(e.pointerId)
+  drag={x:e.clientX+pane.scrollLeft,y:e.clientY+pane.scrollTop};pane.style.cursor='grabbing'
+ }
+ pane.onpointermove=e=>{if(drag){pane.scrollLeft=drag.x-e.clientX;pane.scrollTop=drag.y-e.clientY}}
+ pane.onlostpointercapture=()=>{drag=null;pane.style.cursor='grab'}
  notice('Preparando el visor local…')
  try{
   const path=new URL('pdfjs/',document.baseURI).href
@@ -103,7 +151,7 @@ function theme(change=true){if(change)st.dark=!st.dark;document.body.classList.t
 const sections=['Catálogo','Favoritos','Biblioteca documental','Averías','Revisión','Mis datos','Inicio'],symbols=['Library','Star','Files','Wrench','ClipboardCheck','Database','House']
 const rootId=new Map(Object.entries(sets).flatMap(([k,arr])=>arr.map(i=>[i,k])))
 const rootOf=i=>rootId.get(i)||i, members=i=>sets[rootOf(i)]||[i], primary=data.filter(x=>rootOf(x.id)===x.id)
-const baseName=x=>window.catalog02.modelNames[rootOf(x.id)]||(db.get(rootOf(x.id)).displayModel||db.get(rootOf(x.id)).modelo)
+const baseName=x=>db.get(rootOf(x.id)).local80?db.get(rootOf(x.id)).modelo:window.catalog02.modelNames[rootOf(x.id)]||(db.get(rootOf(x.id)).displayModel||db.get(rootOf(x.id)).modelo)
 function variants(id){
  const list=members(id)
  if(list.length===1)return ''
@@ -225,7 +273,7 @@ function archiveFilter(){
 function tabs(){
 $('title').textContent=scope===7?'Archivo de referencias':'Catálogo de equipos'
 let labels=['Principal',...areas,'Todo activo','Archivo']
-return '<div class="areas">'+[0,1,2,3,5,6,7].map(i=>`<button aria-pressed="${i===scope}" onclick="chooseScope(${i})">${i===5?'Accesorios y auxiliares':labels[i]} <small>${total(i)}</small></button>`).join('')+'</div>'+(scope===7?'<p class="advice">Fuera del catálogo activo. Abre una ficha para ver el motivo y restaurarla. Las notas y averías se conservan.</p>'+archiveFilter():'')
+return '<div class="line bar"><button class="primary" onclick="edit80()">+ Añadir equipo</button><button onclick="own80()">Mis cambios · '+(st.catalog80||[]).length+'</button></div><div class="areas">'+[0,1,2,3,5,6,7].map(i=>`<button aria-pressed="${i===scope}" onclick="chooseScope(${i})">${i===5?'Accesorios y auxiliares':labels[i]} <small>${total(i)}</small></button>`).join('')+'</div>'+(scope===7?'<p class="advice">Fuera del catálogo activo. Abre una ficha para ver el motivo y restaurarla. Las notas y averías se conservan.</p>'+archiveFilter():'')
 }
 function inScope(x,i){if(i===7)return hiddenRef(x);if(hiddenRef(x))return false
 return i===6||(i===0?areas.slice(0,3).includes(x.grupo):i===5?areas.slice(3).includes(x.grupo):x.grupo===areas[i-1])}
@@ -280,6 +328,7 @@ let starBtn=`<button aria-pressed="${fav}" aria-label="Favorito ${x.id}" onclick
 return `<div class="${cards?'':'row '}item" onclick="detail('${x.selected||x.id}')">${cards?'':col}<button class="plain model">${tile(x)}${cards?'<small>'+esc(x.marca)+'</small>':''}<span>${cards?esc(display)+'<small class="desc">'+kind+'</small>':'<small class="desc">'+kind+'</small>'+esc(display)}${grouped?'<small class="vcount">'+members(x.id).length+' registros</small>':''}${section===4&&!cards?'<small>'+esc(meta)+'</small>':''}<small class="sub">${esc(cards?meta:[x.marca,x.familia,x.id].join(' · '))}</small></span></button>${cards?'<div class="bottom">'+x.id+(linked(x.id).length?' · '+ico('FileText',15)+' Manual':'')+(stats[x.id]?' · '+stats[x.id]+' averías':'')+'</div>':'<span>'+esc(x.marca)+'</span><span>'+esc(x.familia)+'</span><span>'+x.id+'</span>'}${starBtn}</div>`}
 function flip(n){page+=n;render();window.scrollTo(0,0)}
 function tile(x){
+if(Object.hasOwn(Object.prototype,x.familia))x={...x,familia:""}
 let [ic,c,t]=({'Desfibrilación':['HeartPulse','#ffe7e6','#bc3f4b'],'Monitorización':['MonitorDot','#e2edff','#3764b7'],'Obstetricia':['Activity','#efe7fc','#7748ba'],'Ecografía':['ScanLine','#dbf3ee','#007567'],'Microscopía':['Microscope','#fff0d6','#a06410'],'Laboratorio':['FlaskConical','#e4effa','#3764b7']})[x.familia]||['Box','#e2f2ef','#107569']
 return '<i class="tile" style="--c:'+c+';--t:'+t+'">'+ico(ic,22)+'</i>'}
 function star(id){if(section!==4&&members(id).some(i=>st.fav.includes(i))){st.fav=st.fav.filter(i=>rootOf(i)!==rootOf(id));save();render();return}st.fav=st.fav.includes(id)?st.fav.filter(x=>x!==id):[...st.fav,id];save();render()}
@@ -356,12 +405,12 @@ pop(baseName(x),`<div class="sheet"><div class="identity">${ico('Library')}<div>
 <div class="switcher">${['Resumen','Documentos','Averías','Vínculos','Notas'].map((t,i)=>`<button onclick="pane(${i})">${t}</button>`).join('')}</div>
 <div data-pane="0">
 <div class="quick"><button onclick="pane(1)"><b>${n}</b>Documentos</button><button onclick="pane(2)"><b>${cases.length}</b>Averías</button><button onclick="pane(3)"><b>${o+l}</b>Vínculos</button></div>
-${add}
+${add} <button onclick="edit80('${id}')">Editar ficha</button> ${x.local80?'<small>Ficha personal</small>':''}
 ${openCases.length?`<p><button class="entry" onclick="pane(2)">En seguimiento · ${openCases.length}<span>${esc(openCases.at(-1).sym.slice(0,125))}</span></button></p>`:''}
 ${o?`<p><button onclick="pane(3)">Ver vínculos documentados por Mindray · ${o}</button></p>`:''}
 ${st.notes[id]?`<p><button class="entry" onclick="pane(4)">Nota personal<span>${esc(st.notes[id].slice(0,150))}</span></button></p>`:''}
 ${checks(x)}
-<details><summary>Identificación, variantes y revisión</summary>${variants(id)}${hiddenRef(x)?archiveInfo(x):''}<div class="panel"><b>${esc(x.grupo)} · ${esc(x.familia)}</b>${x.fuente_nombre?'<small>'+esc(x.fuente_nombre)+'</small>':''}<p><strong>${esc(x.kind)}</strong></p><small>Marca y modelo originales · ${esc(x.originalMarca+' · '+x.modelo)}</small>
+<details><summary>Identificación, variantes y revisión</summary>${variants(id)}${hiddenRef(x)?archiveInfo(x):''}<div class="panel"><b>${esc(x.grupo)} · ${esc(x.familia)}</b>${x.fuente_nombre?'<small>'+esc(x.fuente_nombre)+'</small>':''}<p><strong>${esc(x.kind)}</strong></p><small>Marca y modelo originales · ${esc(x.originalMarca+' · '+(base80.get(id)?.modelo||x.modelo))}</small>
 ${x.id===window.catalog02.special?'<p>Simulación de cuidados de adultos a tamaño natural. Permite practicar inyecciones, sondaje vesical y cuidados de estomas.</p><small>3B Scientific · Manual de enfermería P10/1, P11/1 · apartados 9 y 10. Ficha PRO, sección Description.</small>':''}
 ${x.nombres?'<p>'+(x.ambiguo?'Identificación pendiente. Hay descripciones distintas.':'Nombre orientativo según el inventario. Verificar antes de asociar equipos.')+'</p><details><summary>Nombres de origen</summary><ul>'+x.nombres.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul></details>':''}
 <p>Categoría · ${esc(x.tipo)}</p><p>Denominación original · ${esc(x.denominaciones.join(' / ')||'Pendiente')}</p>${x.ficha_relacionada_propuesta?'<small>Índice BTE v0.1 · Identificador histórico propuesto (distinto del catálogo) · '+esc(x.ficha_relacionada_propuesta)+'</small>':''}</div>
@@ -503,12 +552,12 @@ async function invoke04(cmd,args){
  try{return await window.__TAURI__.core.invoke(cmd,args)}
  catch(err){throw Error(String(err))}
 }
-function check04(rows){
+function check04(rows,known=db){
  need(Array.isArray(rows))
  const ids=new Set(),versions=new Set(),roots=new Map(),active05=new Set()
  for(const d of rows){
   need(/^[a-f0-9]{64}$/.test(d.hash)&&!ids.has(d.hash)&&Number.isSafeInteger(d.size)&&d.size>0)
-  need(Array.isArray(d.eq)&&d.eq.every(k=>db.has(k))&&new Set(d.eq).size===d.eq.length)
+  need(Array.isArray(d.eq)&&d.eq.every(k=>known.has(k))&&new Set(d.eq).size===d.eq.length)
   need(typeof d.title==='string'&&docTypes.includes(d.type)&&docStates.includes(d.status))
   need(/^[a-f0-9]{64}$/.test(d.series)&&Number.isSafeInteger(d.revision)&&d.revision>0)
   let v=d.series+'-'+d.revision;need(!versions.has(v));versions.add(v);ids.add(d.hash)
@@ -528,14 +577,14 @@ async function store04(file,hash){
   await invoke04('fin_pdf')
  }catch(e){await invoke04('cancelar_pdf').catch(()=>{});throw e}
 }
-async function prepare04(rows,replace){
+async function prepare04(rows,replace,known=db){
  const table=new Map((replace?[]:index04).map(d=>[d.hash,d]))
  for(const {file,...d} of rows){
    if(file instanceof Blob)d.size=file.size
    else need(index04.some(old=>old.hash===d.hash&&old.size===d.size))
    table.set(d.hash,d)
  }
- const out=check04([...table.values()])
+ const out=check04([...table.values()],known)
  for(const d of rows)if(d.file instanceof Blob)await store04(d.file,d.hash)
  return out
 }
@@ -612,6 +661,7 @@ async function initDocs(){
   if(record){
    need(typeof record.info?.id==='string')
    validateState({...structuredClone(record.state),version:'0.4',catalogo:'1.1'})
+   install80(record.state.catalog80)
    index04=check04(record.docs04)
    st=cleanCases74(record.state)
    vaultInfo=record.info
@@ -682,6 +732,99 @@ index62.get(key).add(x.id)
 }}
 const efficia77=new Map(window.catalog02.efficia)
 const canonical77=k=>[...efficia77.values()].includes(rootOf(k))?rootOf(k):k
+const base80=new Map(db)
+const fields80=['kind','marca','modelo','familia','tipo','grupo']
+function install80(rows){
+ const all=catalogMap80(rows)
+ db.clear();data.length=primary.length=0
+ indexCols.clear();index62.clear()
+ for(const x of all.values()){
+  db.set(x.id,x);data.push(x)
+  if(rootOf(x.id)===x.id)primary.push(x)
+ }
+ for(const x of data){
+  indexCols.set(x.id,[x.kind||'Pendiente de identificar',[x.modelo,x.displayModel||'',baseName(x)],x.marca,x.familia,x.id].map(norm))
+  for(const b of [x.marca,x.originalMarca])for(const m of [x.modelo,x.displayModel]){
+   if(!b||!m)continue
+   const key=norm(b)+'|'+norm(m)
+   if(!index62.has(key))index62.set(key,new Set())
+   index62.get(key).add(x.id)
+  }
+ }
+ for(const [list,key] of [[brands,'marca'],[families,'familia']]){
+  list.length=0
+  for(const val of new Set(data.map(x=>x[key])))list.push(val)
+  list.sort(coll.compare)
+ }
+ library06.invalidate()
+}
+function similar80(x,y){
+ return x.id!==y.id&&norm(x.marca)===norm(y.marca)&&norm(x.modelo)===norm(y.modelo)
+}
+function own80(){
+ const rows=st.catalog80||[]
+ pop('Mis cambios en el catálogo',`<p class="sub">Las correcciones se guardan en este PC y en las copias .metis. El catálogo base permanece intacto.</p><button class="primary" onclick="edit80()">+ Añadir equipo</button>
+ <h3>${rows.length} fichas personales</h3>`+(rows.length?rows.slice().reverse().map(x=>`<button class="entry" onclick="detail('${x.id}')"><small>${hiddenRef(db.get(x.id))?'Archivada · ':''}${base80.has(x.id)?'Corrección':'Alta'} · ${x.id}</small><span>${esc(x.marca+' · '+x.modelo)}</span>${esc(x.kind)}</button>`).join(''):'<p>Tus altas y correcciones aparecerán aquí.</p>'))
+}
+function edit80(id=''){
+ const x=db.get(id),original=base80.get(id),group=id&&members(id).length>1
+ if(id&&$('note')&&$('note').value!==(st.notes[id]||''))return alert('Guarda la nota antes de editar la ficha.')
+ const input=(key,title,extra='')=>`<label>${title}<input id="cat_${key}" required maxlength="200" value="${esc(x?.[key])}" ${extra}></label>`
+ pop(id?'Editar ficha · '+id:'Añadir equipo',`<form id="catalog80">
+ <p class="sub">Una ficha por modelo. Omite números de serie, inventario, ubicaciones y datos personales.</p>
+ ${group?'<p class="notice">Esta ficha pertenece a un grupo de variantes. La corrección solo afecta a esta referencia. Se conserva el nombre del grupo.</p>':''}
+ <div class="grid80">${input('marca','Marca','list="brands80"')}${input('modelo','Modelo')}${input('kind','Tipo de equipo')}${input('familia','Familia','list="families80"')}
+ <label>Categoría<select id="cat_tipo">${opts(types)}</select></label>
+ <label>Área<select id="cat_grupo" ${id?'disabled':''}>${opts(areas)}</select></label></div>
+ <datalist id="brands80">${opts(brands)}</datalist><datalist id="families80">${opts(families)}</datalist>
+ ${id?'<p class="sub">Se mantienen el código, el área y los vínculos. Verifica la aplicabilidad de los documentos tras corregir una identificación.</p>':''}
+ ${original?'<details><summary>Ficha original</summary><p>'+esc(fields80.map(k=>original[k]).join(' · '))+'</p></details>':''}
+ <div id="matches80" aria-live="polite"></div>
+ <div class="line bar"><button class="primary">Guardar ficha</button><button type="button" id="cancel80">Cancelar</button>
+ ${original&&x.local80?'<button type="button" id="reset80">Restaurar original</button>':''}</div></form>`)
+ $('cat_tipo').value=x?.tipo||'Equipo';$('cat_grupo').value=x?.grupo||areas[0]
+ const read=()=>({id,...Object.fromEntries(fields80.map(k=>[k,$('cat_'+k).value.trim()]))})
+ function compare(){
+  const item=read(),key=norm(item.modelo)
+  const near=key.length>0?data.filter(y=>y.id!==id&&norm(y.marca)===norm(item.marca)&&(norm(y.modelo).includes(key)||norm(y.modelo)&&key.includes(norm(y.modelo)))).sort((a,b)=>Number(similar80(item,b))-Number(similar80(item,a))):[]
+  $('matches80').innerHTML=near.length?`<div class="notice"><b>${near.length} posibles coincidencias</b><p>Compara las referencias. No se combinarán historiales.</p>${near.slice(0,8).map(y=>`<p>${esc(eqName(y.id)+' · '+y.kind+' · '+y.familia)} · ${hiddenRef(y)?'Archivo':'Activo'} · ${stats[y.id]||0} averías · ${linked(y.id).length} PDF <button type="button" data-open80="${y.id}">Ver ficha</button></p>`).join('')}</div>`:''
+ }
+ $('matches80').onclick=e=>{const key=e.target.dataset.open80;if(key&&confirm('¿Abrir la ficha y descartar esta edición?'))detail(key)}
+ $('cat_marca').oninput=$('cat_modelo').oninput=compare
+ $('cancel80').onclick=()=>id?detail(id):modal.close()
+ if($('reset80'))$('reset80').onclick=()=>{if(confirm('¿Recuperar los campos originales sin cambiar notas, vínculos ni averías?'))commit80(id,null)}
+ $('catalog80').onsubmit=e=>{
+  e.preventDefault()
+  const item=read()
+  if(fields80.some(k=>!item[k])||!norm(item.modelo)||!norm(item.marca))return alert('Completa todos los campos. Indica una marca y modelo identificables.')
+  const matches=data.filter(y=>similar80(item,y))
+  if(matches.length&&(!x||!similar80({...item,id:''},x))){
+   compare()
+   if(matches.some(y=>norm(y.kind)===norm(item.kind)&&item.grupo===y.grupo&&item.tipo===y.tipo))return alert('Ya existe esa combinación de marca, modelo, tipo y área. Revisa las coincidencias, incluido el archivo.')
+   if(!confirm('Coinciden marca y modelo con otra ficha. ¿Has comprobado que es una referencia distinta?'))return
+  }
+  item.id=id
+  if(!id)do{item.id='LOC-'+crypto.randomUUID().replaceAll('-','').slice(0,12)}while(db.has(item.id))
+  commit80(item.id,item)
+ }
+ compare()
+}
+async function commit80(id,item){
+ if(!docReady||blocked03||!localOK)return alert('Revisa el almacenamiento antes de guardar.')
+ const rows=(st.catalog80||[]).filter(x=>x.id!==id)
+ if(item)rows.push(item)
+ const next={...st,catalog80:rows},info={...vaultInfo,changed:Date.now()}
+ modal.inert=true;modal.oncancel=e=>e.preventDefault()
+ try{
+  catalogMap80(rows)
+  await writeVault(next,info)
+  st=next;vaultInfo=info;install80(rows);go(0)
+  chooseScope(hiddenRef(db.get(id))?7:6);q.value=id;resetPage();detail(id)
+  msg(item?'Ficha guardada en SQLite':'Ficha original restaurada')
+ }catch(e){alert('Revisa el catálogo. '+e.message)}
+ finally{modal.inert=false;modal.oncancel=null}
+}
+
 function matches77(){
  const brand=norm($('dbrand').value),models=$('dmodels').value.split(/[,;\n]+/).map(x=>x.trim()).filter(x=>norm(x))
  let hits=new Set(),miss=[]
@@ -770,14 +913,15 @@ function draft70(c){
  const lines=[/^((El|La|Los|Las) )/.test(c.sym)?'Se informa de que '+c.sym[0].toLowerCase()+c.sym.slice(1):c.sym]
  if(c.errorCode)lines.push('Se registra el código '+c.errorCode)
  if(c.tests)lines.push(c.tests)
- if(c.cause)lines.push('Se confirma como causa '+c.cause)
- else if(c.hypothesis)lines.push('Se plantea como hipótesis '+c.hypothesis)
+ const phrase=v=>/^[A-ZÁÉÍÓÚÑ][a-záéíóúñ]/.test(v)?v[0].toLowerCase()+v.slice(1):v
+ if(c.cause)lines.push('Se confirma como causa '+phrase(c.cause))
+ else if(c.hypothesis)lines.push('Se plantea como hipótesis '+phrase(c.hypothesis))
  if(c.legacyChecks)lines.push(c.legacyChecks)
- if(c.action)lines.push(c.action)
- if(c.parts)lines.push('Se utiliza como repuesto '+c.parts)
+ if(c.action)lines.push(c.action.replace(/[.]$/,'')+(c.parts&&!c.action.includes(c.parts)?' ('+(/^[A-Z0-9._/-]+$/i.test(c.parts)?'ref. ':'')+c.parts+')':''))
+ else if(c.parts)lines.push('Se utiliza como repuesto '+c.parts)
  if(c.checks)lines.push(c.checks)
  lines.push(({'Abierta':'La incidencia queda abierta','Derivada':'Se deriva la incidencia','Pendiente de reconstruir':'La incidencia queda pendiente de reconstruir','Resuelta técnicamente':'La incidencia queda resuelta técnicamente','Cerrada según protocolo local':'Se cierra la incidencia según el protocolo local'})[c.state])
- return lines.filter(Boolean).map(sentence).join(' ')
+ return [...new Set(lines.filter(Boolean).map(sentence))].join(' ')
 }
 function badge71(state){
  const [style,icon]=({'Abierta':['amber','◷'],'Pendiente de reconstruir':['slate','…'],'Derivada':['violet','↗'],'Resuelta técnicamente':['green','✓'],'Cerrada según protocolo local':['blue','✓✓']})[state]||['slate','·']
@@ -892,7 +1036,7 @@ async function syncPersonal03(profile){
  const [result,leido]=await invoke04('perfil_sql',{revision:profile.revision,anterior:profile.previous03||'',datos,indice,perfil:JSON.stringify(profile)})
  if(indice!==null){
    if(indice!==leido)throw Error('Índice de documentos incoherente.')
-   index04=check04(JSON.parse(leido))
+   index04=check04(JSON.parse(leido),profile.state.catalog80===undefined?db:catalogMap80(profile.state.catalog80))
  }
  if(result!==datos)throw Error('No coincide la relectura de SQLite.')
  return JSON.parse(result)
@@ -904,7 +1048,7 @@ function writeVault(state,info,rows=null,replace=false){
  const task=queue03.then(async()=>{
  if(blocked03)throw Error('Guardado bloqueado. Cierra y vuelve a abrir la aplicación.')
  record.previous03=revision74
- record.docs04=rows?await prepare04(rows,replace):index04
+ record.docs04=rows?await prepare04(rows,replace,catalogMap80(record.state.catalog80)):index04
  try{
   await syncPersonal03(record)
   revision74=record.revision
@@ -917,7 +1061,7 @@ function writeVault(state,info,rows=null,replace=false){
  return task
 }
 function storageLine(){
-$('storage').textContent=blocked03?'Guardado sin confirmar · Reinicia METIS':pending03?'Guardando cambios…':localOK?'METIS Desktop 0.7.1 · Perfil SQLite · Datos locales':'Error de guardado · Conserva una copia'
+$('storage').textContent=blocked03?'Guardado sin confirmar · Reinicia METIS':pending03?'Guardando cambios…':localOK?'METIS Desktop 0.8.0 · Perfil SQLite · Datos locales':'Error de guardado · Conserva una copia'
 }
 function save(change=true){
 if(!vaultReady)return
@@ -937,8 +1081,8 @@ function cleanCases74(state){
 }
 function dashboard(){
 
-return `<div class="vault">${docError?'<p class="notice">'+esc(docError)+'</p>':''}<div class="vaultHero"><small>METIS Desktop · v0.7.1</small><h2>Tu biblioteca personal</h2><p>${caseList72().length} ${caseList72().length===1?'avería':'averías'} · ${caseList72(true).length} en papelera · ${st.fav.length} ${st.fav.length===1?'favorito':'favoritos'} · ${Object.keys(st.notes).length} ${Object.keys(st.notes).length===1?'nota':'notas'} · ${documentsLocal.length} PDF ${documentsLocal.length===1?'personal':'personales'}</p><div class="line"><button onclick="backup()">Crear copia completa</button><button onclick="preview041()">Comprobar copia</button><button onclick="restore()">Restaurar copia</button></div></div>
-<div class="card"><h3>METIS Desktop · 0.7.1</h3><p>SQLite local · ${data.length} registros de catálogo</p><p>${st.cases.length} ${st.cases.length===1?'avería':'averías'} (incluida la papelera) · ${st.fav.length} ${st.fav.length===1?'favorito':'favoritos'} · ${Object.keys(st.notes).length} ${Object.keys(st.notes).length===1?'nota':'notas'}</p><p>SQLite es el almacén principal del perfil y del índice documental. Sin sincronización.</p></div><div class="vaultCols"><div class="card"><h3>Copia de seguridad</h3><p>${vaultInfo.receipt031?'Última copia verificada al guardar':'Última copia registrada'}<br><b>${stamp(vaultInfo.backup)}</b></p><p>${vaultInfo.changed>vaultInfo.backup?'Hay cambios pendientes de copia.':vaultInfo.backup?'Sin cambios de contenido pendientes.':'Aún no has generado una copia.'}</p>${vaultInfo.receipt031?'<p style="overflow-wrap:anywhere">'+esc(vaultInfo.receipt031.name)+' · '+esc(bytes(vaultInfo.receipt031.size))+'<br>'+esc(vaultInfo.receipt031.folder)+'</p>':''}<p><button onclick="abrirCopias031()">Abrir carpeta de copias</button></p><small>El archivo .metis contiene tus datos, preferencias, vínculos y todas las revisiones de tus PDF. El catálogo se conserva aparte. Guarda el archivo en privado porque está sin cifrar. Puedes comprobarlo sin modificar tu biblioteca.</small></div>
+return `<div class="vault">${docError?'<p class="notice">'+esc(docError)+'</p>':''}<div class="vaultHero"><small>METIS Desktop · v0.8.0</small><h2>Tu biblioteca personal</h2><p>${caseList72().length} ${caseList72().length===1?'avería':'averías'} · ${caseList72(true).length} en papelera · ${st.fav.length} ${st.fav.length===1?'favorito':'favoritos'} · ${Object.keys(st.notes).length} ${Object.keys(st.notes).length===1?'nota':'notas'} · ${documentsLocal.length} PDF ${documentsLocal.length===1?'personal':'personales'}</p><div class="line"><button onclick="backup()">Crear copia completa</button><button onclick="preview041()">Comprobar copia</button><button onclick="restore()">Restaurar copia</button></div></div>
+<div class="card"><h3>METIS Desktop · 0.8.0</h3><p>SQLite local · ${data.length} registros de catálogo</p><p>${st.cases.length} ${st.cases.length===1?'avería':'averías'} (incluida la papelera) · ${st.fav.length} ${st.fav.length===1?'favorito':'favoritos'} · ${Object.keys(st.notes).length} ${Object.keys(st.notes).length===1?'nota':'notas'}</p><p>SQLite es el almacén principal del perfil y del índice documental. Sin sincronización.</p></div><div class="vaultCols"><div class="card"><h3>Copia de seguridad</h3><p>${vaultInfo.receipt031?'Última copia verificada al guardar':'Última copia registrada'}<br><b>${stamp(vaultInfo.backup)}</b></p><p>${vaultInfo.changed>vaultInfo.backup?'Hay cambios pendientes de copia.':vaultInfo.backup?'Sin cambios de contenido pendientes.':'Aún no has generado una copia.'}</p>${vaultInfo.receipt031?'<p style="overflow-wrap:anywhere">'+esc(vaultInfo.receipt031.name)+' · '+esc(bytes(vaultInfo.receipt031.size))+'<br>'+esc(vaultInfo.receipt031.folder)+'</p>':''}<p><button onclick="abrirCopias031()">Abrir carpeta de copias</button></p><small>El archivo .metis contiene tus datos, preferencias, vínculos y todas las revisiones de tus PDF. Las fichas personales están incluidas. El catálogo base se conserva aparte. Guarda el archivo en privado porque está sin cifrar. Puedes comprobarlo sin modificar tu biblioteca.</small></div>
 <div class="card"><h3>Documentos en este PC</h3>
 <p>Biblioteca · <b>${bytes(documentsLocal.filter(d=>!d.deletedAt).reduce((n,d)=>n+d.size,0))}</b></p>
 <p>Papelera · <b>${bytes(documentsLocal.filter(d=>d.deletedAt).reduce((n,d)=>n+d.size,0))}</b></p>
@@ -969,7 +1113,7 @@ async function backup(){
   if(!docReady||!localOK||blocked03)throw Error('Revisa el almacenamiento antes de crear una copia completa.')
   checkRevision74(await readVault())
   const time=Date.now(),rows=rawDocs(),snapshot=structuredClone(st)
-  const manifest={format:'METIS',schema:1,version:'0.7.1',catalogo:'1.1',created:time,info:{id:vaultInfo.id,backup:time,changed:vaultInfo.changed},state:snapshot,docs:check04(rows)}
+  const manifest={format:'METIS',schema:1,version:'0.8.0',catalogo:'1.1',created:time,info:{id:vaultInfo.id,backup:time,changed:vaultInfo.changed},state:snapshot,docs:check04(rows)}
   validateState({...snapshot,version:'0.4',catalogo:'1.1'})
   const json=new Blob([JSON.stringify(manifest)])
   const head='METIS061'+String(json.size).padStart(12,'0')+await digest(json)
@@ -1009,7 +1153,7 @@ async function backup(){
   '<p style="overflow-wrap:anywhere"><b>'+esc(receipt.name)+'</b><br>'+esc(bytes(receipt.size))+' · '+fmt(receipt.size)+' bytes</p>'+
   '<p style="overflow-wrap:anywhere">'+esc(receipt.folder)+'</p>'+
   (warning?'<p class="notice">Archivo válido. No se pudo confirmar la actualización del historial. '+esc(warning)+'</p>':'')+
-  '<p>La copia contiene el perfil y los PDF personales. El catálogo se conserva por separado.</p>'+
+  '<p>La copia contiene el perfil, las altas y correcciones y los PDF personales. El catálogo base se conserva por separado.</p>'+
   '<div class="line"><button class="primary" onclick="abrirCopias031()">Abrir carpeta</button><button onclick="modal.close()">Cerrar</button></div>')
 }
 async function unpack(file){
@@ -1020,11 +1164,11 @@ let a=JSON.parse(await json.text());need(a.format==='METIS'&&a.schema===1&&a.cat
 for(let d of a.docs){need(Number.isSafeInteger(d.size)&&d.size>0&&pos+d.size<=file.size);d.file=file.slice(pos,pos+d.size,'application/pdf');pos+=d.size}
 need(pos===file.size);return a
 }
-async function verifiedRows(docs,legacy){
+async function verifiedRows(docs,legacy,known=db){
 let rows=[],seen=new Set()
 for(let d of docs){
 let {title,ref,scope,type,status,eq,hash}=d
-need(docTypes.includes(type)&&docStates.includes(status)&&[title,ref,scope].every(v=>typeof v==='string')&&Array.isArray(eq)&&eq.every(k=>db.has(k)))
+need(docTypes.includes(type)&&docStates.includes(status)&&[title,ref,scope].every(v=>typeof v==='string')&&Array.isArray(eq)&&eq.every(k=>known.has(k)))
 let file=legacy?decodePDF(d.b):d.file
 need(!seen.has(hash)&&await fingerprint(file)===hash);seen.add(hash)
 let series=legacy?hash:d.series,revision=legacy?1:d.revision
@@ -1032,16 +1176,17 @@ need(/^[a-f0-9]{64}$/.test(series)&&Number.isSafeInteger(revision)&&revision>0)
 need(d.deletedAt===undefined||Number.isSafeInteger(d.deletedAt)&&d.deletedAt>0&&d.deletedAt<8640000000000000)
 rows.push({...(d.peak===undefined?{}:{peak:d.peak}),meta:getMeta61(d.meta),file,title,ref,scope,type,status,eq,hash,series,revision,updated:Number.isFinite(d.updated)?d.updated:0,...(d.deletedAt?{deletedAt:d.deletedAt}:{})})
 }
-check04(rows.map(({file,...d})=>({...d,size:file.size})))
+check04(rows.map(({file,...d})=>({...d,size:file.size})),known)
 return rows
 }
 async function inspect041(file){
  const a=await unpack(file)
  const profile=validateState({...a.state,version:'0.4',catalogo:'1.1'})
  need(new Set(profile.fav).size===profile.fav.length)
- const rows=await verifiedRows(a.docs,false)
- check04(rows.map(({file,...d})=>({...d,size:file.size})))
- return {version:String(a.version||'Sin identificar'),created:a.created,cases:profile.cases.length,
+ const known=catalogMap80(profile.catalog80)
+ const rows=await verifiedRows(a.docs,false,known)
+ check04(rows.map(({file,...d})=>({...d,size:file.size})),known)
+ return {version:String(a.version||'Sin identificar'),created:a.created,changes:profile.catalog80.length,cases:profile.cases.length,
  fav:profile.fav.length,notes:Object.keys(profile.notes).length,pdfs:rows.length,
  trash:rows.filter(r=>r.deletedAt).length}
 }
@@ -1057,7 +1202,7 @@ function preview041(){
   if(!r)return
   pop('Copia comprobada',`<p style="overflow-wrap:anywhere"><b>${esc(f.name)}</b></p>
   <p>Versión ${esc(r.version)} · ${esc(stamp(r.created))}</p>
-  <p>Averías (incluida la papelera) · ${r.cases}<br>Favoritos · ${r.fav}<br>Notas · ${r.notes}<br>PDF verificados · ${r.pdfs} (en papelera · ${r.trash})</p>
+  <p>Averías (incluida la papelera) · ${r.cases}<br>Favoritos · ${r.fav}<br>Notas · ${r.notes}<br>Cambios de catálogo · ${r.changes}<br>PDF verificados · ${r.pdfs} (en papelera · ${r.trash})</p>
   <p>El perfil y los PDF han pasado la comprobación de lectura. Tu biblioteca sigue intacta.</p>`)
  }
  input.click()
@@ -1073,21 +1218,37 @@ else{let a=JSON.parse(await f.text());if(a.metisPDF===1){need(!docs&&Array.isArr
 }
 let incomplete=profile?.cases?.filter?.(c=>['Resuelta técnicamente','Cerrada según protocolo local'].includes(c.state)&&!c.checks?.trim()).length
 let next=profile?validateState(profile):st
-let rows=docs?await verifiedRows(docs,!full):[]
+if(profile&&!full&&(st.catalog80?.length||next.catalog80?.length))throw Error('Con cambios de catálogo, utiliza una copia completa .metis para restaurar el perfil.')
+let rows=docs?await verifiedRows(docs,!full,catalogMap80(next.catalog80)):[]
 const existing=new Set(documentsLocal.map(d=>d.hash))
 let incoming=full?rows:rows.filter(d=>!existing.has(d.hash))
 let summary=full?'Se sustituirán todos los datos y PDF personales de este equipo.':(profile?'Se sustituirán los datos personales. ':'Se mantienen los datos personales. ')+'Se conservan los PDF locales y se omiten '+(rows.length-incoming.length)+' duplicados.'
 await queue03;checkRevision74(await readVault())
-summary+='\nEsta operación solo afecta a los datos locales de METIS Desktop. El catálogo se conserva.'+(incomplete?'\n'+incomplete+' cierres sin comprobaciones pasarán a pendientes.':'')
+summary+='\nEsta operación solo afecta a los datos locales de METIS Desktop. El catálogo base se conserva. Al restaurar el perfil se sustituyen también las altas y correcciones personales.'+(incomplete?'\n'+incomplete+' cierres sin comprobaciones pasarán a pendientes.':'')
 if(!confirm(summary+'\n'+next.cases.filter(c=>!c.deletedAt).length+' averías · '+next.cases.filter(c=>c.deletedAt).length+' en papelera · '+next.fav.length+' favoritos · '+Object.keys(next.notes).length+' notas · '+incoming.length+' PDF en la copia para importar.\nGuarda antes una copia de lo actual. ¿Continuar?'))return
 let info=full?{id:full.info.id,backup:full.created,changed:full.created}:{...vaultInfo,changed:Date.now()}
 
 await writeVault(next,info,incoming,!!full)
-st=next;vaultInfo=info;localOK=true;await loadDocs();theme(false);storageLine();go(5);msg('Biblioteca restaurada')
+st=next;vaultInfo=info;localOK=true;install80(next.catalog80);await loadDocs();theme(false);storageLine();go(5);msg('Biblioteca restaurada')
 });input.click()
 }
 
+function catalogMap80(rows=[]){
+ need(Array.isArray(rows))
+ const all=new Map(typeof base80==='undefined'?db:base80),ids=new Set()
+ for(const r of rows){
+  need(r&&typeof r.id==='string'&&!ids.has(r.id));ids.add(r.id)
+  const origin=all.get(r.id)
+  need(origin||/^LOC-[a-f0-9]{12}$/.test(r.id))
+  need(fields80.every(k=>typeof r[k]==='string'&&r[k].trim().length>0&&r[k].length<=200&&!/[\x00-\x1f]/.test(r[k])))
+  need(norm(r.marca)&&norm(r.modelo)&&areas.includes(r.grupo)&&types.includes(r.tipo)&&(!origin||origin.grupo===r.grupo))
+  const fields=Object.fromEntries(fields80.map(k=>[k,r[k]]))
+  all.set(r.id,{...(origin||{id:r.id,denominaciones:[r.kind],originalMarca:r.marca,revision:[],origen_v01:[]}),...fields,displayModel:r.modelo,marcaVisible:r.marca,nombreVisible:r.kind,local80:true,str:norm([r.id,...Object.values(fields)])})
+ }
+ return all
+}
 function validateState(a){
+const db=catalogMap80(a.catalog80)
 if(!Array.isArray(a.fav)||new Set(a.fav).size!==a.fav.length)throw Error('Lista de favoritos inválida o duplicada. No se puede importar.')
 need(Array.isArray(a.cases)&&Array.isArray(a.fav)&&a.notes&&typeof a.notes==='object'&&!Array.isArray(a.notes))
 a.refs??={}
@@ -1112,7 +1273,7 @@ let t=a.tecInfo
 if(t)need(docTypes.includes(t.type)&&docStates.includes(t.status)&&[t.title,t.scope,t.ref].every(v=>typeof v==='string'))
 const docStars=a.docStars??[]
 need(Array.isArray(docStars)&&docStars.every(h=>typeof h==='string'&&/^[a-f0-9]{64}$/.test(h)))
-return {docStars,archive,links,fav,cases,notes,dark,cards,order,recent,refs,lastCase:a.lastCase||0,tecInfo:t?{title:t.title,ref:t.ref,scope:t.scope,type:t.type,status:t.status,meta:getMeta61(t.meta)}:null}
+return {catalog80:a.catalog80||[],docStars,archive,links,fav,cases,notes,dark,cards,order,recent,refs,lastCase:a.lastCase||0,tecInfo:t?{title:t.title,ref:t.ref,scope:t.scope,type:t.type,status:t.status,meta:getMeta61(t.meta)}:null}
 }
 
 function draw(){

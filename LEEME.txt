@@ -1,15 +1,18 @@
-METIS Desktop 0.7.1 · Piloto Windows
-Desde develop limpia y etiquetada desktop-v0.6.2. Guarda la copia .metis comprobada y el catálogo aparte.
-Con METIS cerrado, extrae el paquete fuera del proyecto y ejecuta actualizar.mjs desde la raíz.
+METIS Desktop 0.8.0 · Piloto Windows
+Desde develop limpia y etiquetada desktop-v0.7.1 con la corrección del visor y sin el parche opcional de zoom.
+Antes de actualizar, crea y comprueba una copia .metis. Guarda aparte el catálogo base.
+Cierra METIS, extrae el ZIP fuera del proyecto y ejecuta actualizar.mjs desde la raíz.
 npm.cmd install
 node tools/prueba-documentos.cjs
 npx.cmd tauri build --debug --no-bundle
 .\src-tauri\target\debug\metis-desktop.exe
 
-Averías · La ficha admite código, pruebas, hipótesis, causa confirmada, intervención, repuestos y resultados.
-Se mantiene el texto conjunto de las fichas anteriores. Al volver a guardar un cierre se solicitan las comprobaciones y la confirmación.
-Cada avería admite una revisión identificada por su contenido y una página del PDF. La página física del PDF se abre con PDF.js 5.6.205 (Mozilla, Apache-2.0, licencias en client/pdfjs). El visor completo se abre desde el inicio. La vista por página es una imagen sin búsqueda de texto. Comprueba el número de página, la revisión y la aplicabilidad.
-El parte breve editable se genera localmente. Copiar no guarda cambios ni envía datos. La edición del borrador es temporal.
-El estado registrado no acredita aptitud clínica. No incluyas identificadores privados.
-Después de cerrar METIS, comprueba el perfil con node tools/verificar-perfil.mjs y el catálogo con node tools/catalogo.mjs verificar.
-Las copias .metis no están cifradas. Conserva una copia de la versión anterior por separado.
+Catálogo > Añadir equipo. Los códigos LOC son permanentes. Mis cambios permite consultar altas y correcciones.
+Editar ficha conserva el código, el área y los vínculos. Restaurar original recupera los campos de la base.
+Compara posibles duplicados y archiva de forma reversible. No se fusionan historiales. El archivo afecta al grupo completo de variantes.
+El perfil de personal-v1.sqlite y la copia .metis incluyen las fichas personales. El catálogo base se conserva aparte.
+Restaurar una copia completa sustituye también el catálogo personal. No restaures copias nuevas en versiones antiguas.
+El visor por páginas admite rueda para zoom, arrastre y porcentaje para restablecer. El selector cambia a desplazamiento.
+Parte breve editable sin conexión. Comprueba los datos antes de copiar. No acredita aptitud clínica.
+Las copias no están cifradas. No incluyas datos privados ni credenciales.
+PDF.js 5.6.205 (Mozilla, Apache-2.0, licencias en client/pdfjs).
