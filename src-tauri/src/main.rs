@@ -18,7 +18,7 @@ fn read_catalog() -> Result<Snapshot, Box<dyn std::error::Error>> {
     let mut statement = db.prepare("SELECT ficha FROM equipo ORDER BY posicion")?;
     let rows = statement.query_map([], |row| row.get::<_, String>(0))?
         .collect::<Result<Vec<_>, _>>()?;
-    if rows.len() != 5484 { return Err("Catálogo incompleto".into()); }
+    if rows.is_empty() { return Err("Catálogo incompleto".into()); }
     Ok((settings, rows))
 }
 
@@ -31,7 +31,7 @@ fn main() {
     tauri::Builder::default()
         .manage(documentos::Carga::default())
         .manage(copias::Proceso::default())
-        .invoke_handler(tauri::generate_handler![catalogo_local, personal::perfil_sql, documentos::iniciar_pdf, documentos::bloque_pdf, documentos::fin_pdf, documentos::cancelar_pdf, documentos::leer_pdf, documentos::revisar_pdf, copias::iniciar_copia, copias::bloque_copia, copias::finalizar_copia, copias::cancelar_copia, copias::abrir_copias])
+        .invoke_handler(tauri::generate_handler![catalogo_local, personal::recuperar_perfil, personal::perfil_sql, documentos::iniciar_pdf, documentos::bloque_pdf, documentos::fin_pdf, documentos::cancelar_pdf, documentos::leer_pdf, documentos::revisar_pdf, copias::iniciar_copia, copias::bloque_copia, copias::finalizar_copia, copias::cancelar_copia, copias::abrir_copias])
         .run(tauri::generate_context!())
         .expect("Error al iniciar METIS Desktop");
 }

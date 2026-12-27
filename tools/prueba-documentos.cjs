@@ -39,6 +39,7 @@ async function save(rows,replace=false){
  return a.rawDocs()
 }
 ;(async()=>{
+assert.throws(()=>a.validateState({...a.st,version:'0.4',catalogo:'1.1',fav:['TEST','TEST']}),/duplicada/)
 let file=new Blob(['%PDF-1.6\n','z'.repeat(1400000)]),hash=await a.fingerprint(file)
 let doc={file,hash,series:hash,revision:1,eq:['TEST','TEST2'],status:'test',type:'test',scope:'',title:'Prueba «ñ» Ó \n',ref:''}
 await save([])
@@ -56,7 +57,7 @@ await a.backup();assert(result.includes('Abrir carpeta'),result)
 const original=new Blob(all),before=JSON.stringify(a.rawDocs())
 const report=await a.inspect041(original)
 assert.equal(report.trash,2);assert.equal(report.pdfs,2);assert.equal(report.notes,1)
-assert.equal(report.version,'0.6.0')
+assert.equal(report.version,'0.6.1')
 await assert.rejects(a.inspect041(original.slice(0,-1)))
 const altered=new Uint8Array(await original.arrayBuffer());altered[altered.length-1]^=1
 await assert.rejects(a.inspect041(new Blob([altered])))

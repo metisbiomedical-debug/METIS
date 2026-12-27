@@ -4,11 +4,11 @@ use std::path::PathBuf;
 type ResultSql<T> = Result<T, Box<dyn std::error::Error>>;
 
 #[tauri::command]
-pub fn perfil_sql(revision:String, anterior:String, datos:String, indice:Option<String>) -> Result<(String,String),String> {
-    guardar(&revision,&anterior,&datos,indice.as_deref()).map_err(|e|e.to_string())
+pub fn perfil_sql(revision:String, anterior:String, datos:String, indice:Option<String>, perfil:String) -> Result<(String,String),String> {
+    guardar(&revision,&anterior,&datos,indice.as_deref(),&perfil).map_err(|e|e.to_string())
 }
 
-fn guardar(rev:&str, prev:&str, data:&str, indice:Option<&str>) -> ResultSql<(String,String)> {
+fn guardar(rev:&str, prev:&str, data:&str, indice:Option<&str>, perfil:&str) -> ResultSql<(String,String)> {
     if rev.is_empty() {return Err("Revisión vacía".into());}
     let dir = PathBuf::from(std::env::var_os("LOCALAPPDATA").ok_or("Falta LOCALAPPDATA")?)
         .join("METIS-Biomedical").join("Desktop");
@@ -51,6 +51,18 @@ fn guardar(rev:&str, prev:&str, data:&str, indice:Option<&str>) -> ResultSql<(St
     let result:String=tx.query_row(include_str!("read.sql"),[],|r|r.get(0))?;
     if result!=data {return Err("La lectura de SQLite no coincide con el perfil. Operación cancelada.".into());}
     let leido:String=tx.query_row("SELECT json_group_array(json(ficha)) FROM (SELECT ficha FROM documentos ORDER BY posicion)",[],|r|r.get(0))?;
+    if let Some(idx)=indice {
+        let ok:i64=tx.query_row(
+            "SELECT COALESCE(json_extract(?1,'$.revision')=?2 AND json_extract(?1,'$.docs04')=?3 AND json_type(?1,'$.state')='object' AND json_type(?1,'$.info')='object',0)",
+            params![perfil,rev,idx],|row|row.get(0))?;
+        if ok!=1 {return Err("El perfil guardado no coincide con el índice.".into());}
+        tx.execute_batch("CREATE TABLE IF NOT EXISTS perfil_local(id INTEGER PRIMARY KEY CHECK(id=1), revision TEXT NOT NULL, contenido TEXT NOT NULL CHECK(json_valid(contenido)));")?;
+        let old:Option<(String,String)>=tx.query_row("SELECT revision,contenido FROM perfil_local WHERE id=1",[],|r|Ok((r.get(0)?,r.get(1)?))).optional()?;
+        if let Some((revision,contenido))=old {
+            if revision==rev && contenido!=perfil {return Err("Dos perfiles distintos para la misma revisión. Se conservan los datos.".into());}
+        }
+        tx.execute("INSERT OR REPLACE INTO perfil_local VALUES(1,?1,?2)",params![rev,perfil])?;
+    }
     tx.commit()?;
     // Solo se retiran ficheros que ya no están referenciados tras una sustitución o purga.
     let clean=db.transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -68,4 +80,25 @@ fn guardar(rev:&str, prev:&str, data:&str, indice:Option<&str>) -> ResultSql<(St
     }
     clean.commit()?;
     Ok((result,leido))
+}
+
+#[tauri::command]
+pub fn recuperar_perfil() -> Result<Option<String>,String> {
+    leer_respaldo().map_err(|e|e.to_string())
+}
+
+fn leer_respaldo() -> ResultSql<Option<String>> {
+    let path=PathBuf::from(std::env::var_os("LOCALAPPDATA").ok_or("Falta LOCALAPPDATA")?)
+        .join("METIS-Biomedical").join("Desktop").join("personal-v1.sqlite");
+    if !path.try_exists()? {return Ok(None);}
+    let db=Connection::open_with_flags(path,rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+    db.execute_batch("PRAGMA trusted_schema=OFF; BEGIN;")?;
+    let version:i64=db.query_row("PRAGMA user_version",[],|row|row.get(0))?;
+    if version!=1 {return Err("Base personal incompatible. Se conservan los datos.".into());}
+    let rev:Option<String>=db.query_row("SELECT revision FROM control WHERE id=1",[],|r|r.get(0)).optional()?;
+    let Some(rev)=rev else {return Err("Falta la revisión de la base personal.".into())};
+    let has:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='perfil_local')",[],|r|r.get(0))?;
+    if !has {return Err("Hay datos anteriores sin perfil completo. Conserva la base y la copia .metis.".into());}
+    let raw:String=db.query_row("SELECT contenido FROM perfil_local WHERE id=1 AND revision=?1",[&rev],|r|r.get(0))?;
+    Ok(Some(raw))
 }

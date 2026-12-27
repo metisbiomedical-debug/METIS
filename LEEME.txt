@@ -1,20 +1,30 @@
-METIS Desktop 0.6.0 · Piloto Windows x64 · 22/12/2026
-Requiere develop limpio en desktop-v0.5.0. Cierra METIS antes de actualizar.
-Extrae el ZIP fuera del repositorio. En la raíz del proyecto ejecuta node con la ruta
-al actualizar.mjs extraído. Si confirma el cambio, ejecuta cada paso por separado
+METIS Desktop 0.6.1 · Piloto de Windows
+Requiere develop limpio y etiqueta desktop-v0.6.0. Conserva tu copia verificada de la 0.6.0.
+Cierra METIS. Extrae el ZIP fuera del proyecto y ejecuta actualizar.mjs desde la raíz con Node.
+La actualización comprueba el catálogo instalado y guarda un respaldo local independiente.
+Después ejecuta por separado
 npm.cmd install
+node tools/prueba-documentos.cjs
 npx.cmd tauri build --debug --no-bundle
-node .\tools\acceso.mjs
 .\src-tauri\target\debug\metis-desktop.exe
 
-El tercer comando es opcional. Crea un acceso directo en el escritorio del usuario
-al ejecutable debug del proyecto. Si mueves o borras el ejecutable dejará de funcionar.
-No instala servicios ni modifica el inicio de Windows. No sube archivos ni crea commits.
+Después del primer arranque correcto, perfil_local de personal-v1.sqlite conserva una instantánea
+del perfil, incluidas las preferencias, vínculos e índice de PDF. Si falta el registro de IndexedDB,
+se intenta reconstruir desde SQLite al iniciar. Se requiere que IndexedDB pueda abrirse y escribirse.
+Si hay conflictos entre revisiones, conserva los datos y revisa el error antes de continuar.
+No borres datos de WebView2 para probar la recuperación. No alternes versiones.
+Los PDF físicos siguen en Documentos. Realiza y comprueba una copia .metis de la 0.6.1.
+La copia .metis incluye perfil y documentos. El catálogo se conserva aparte.
 
-Conserva la copia completa 0.5.0 y el catálogo aparte.
-Manuales permite explorar por tipo, fabricante o tabla. Se muestran equipos con PDF.
-La búsqueda general abarca los metadatos de todas las revisiones activas.
-Los filtros de serie y firmware son textuales. Verifica la compatibilidad en el manual.
-Pulsa el título para abrir la ficha y gestionar el historial. Los favoritos documentales
-se guardan en el perfil local y su copia. Últimos consultados se limita a la sesión.
-Sin sincronización. No borres datos de WebView2. Mantén las copias en privado.
+Respaldo del catálogo sin datos personales del perfil
+%LOCALAPPDATA%\METIS-Biomedical\Respaldo\METIS-Catalogo-v1.1.json.gz
+Conserva una copia privada y autorizada de ambos archivos en un dispositivo independiente.
+El respaldo en el mismo disco no cubre un fallo del disco. No subas los archivos a Git.
+Desde el proyecto con METIS cerrado
+node tools/catalogo.mjs verificar
+node tools/catalogo.mjs respaldar
+Solo si falta el catálogo, con el respaldo verificado en la ruta indicada
+node tools/catalogo.mjs restaurar
+Se puede indicar la ruta del respaldo como segundo argumento de restaurar.
+No se reemplaza una base existente. Se comprueba la huella exacta del catálogo v1.1.
+Otra edición requiere registrar y validar su contenido y compatibilidad por separado.

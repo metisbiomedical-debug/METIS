@@ -544,12 +544,29 @@ async function initDocs(){
 vaultInfo.id=crypto.randomUUID?.()||String(Date.now())
 try{docDB=await new Promise((ok,fail)=>{let r=indexedDB.open('metis-library',1);r.onupgradeneeded=()=>{r.result.createObjectStore('docs',{keyPath:'hash'});r.result.createObjectStore('profile')};r.onsuccess=()=>ok(r.result);r.onerror=()=>fail(r.error)})
 let profile=await readVault()
+let recovered=false
+if(!profile){
+ const raw=await invoke04('recuperar_perfil',{})
+ if(raw){
+  profile=JSON.parse(raw)
+  need(profile.info&&typeof profile.info.id==='string'&&Array.isArray(profile.docs04))
+  recovered=true
+ }
+}
 if(profile){
  revision74=profile.revision||''
  validateState({...structuredClone(profile.state),version:'0.4',catalogo:'1.1'})
  if(!revision74)throw Error('Perfil antiguo sin revisión. Conserva la copia original.')
  if(profile.docs04!==undefined)index04=check04(profile.docs04)
  const personal=await syncPersonal03(profile)
+ if(recovered){
+  await new Promise((ok,fail)=>{
+   const tx=docDB.transaction('profile','readwrite')
+   tx.oncomplete=()=>ok()
+   tx.onabort=()=>fail(tx.error||Error('Otra ventana ya recuperó el perfil. Reinicia METIS.'))
+   tx.objectStore('profile').add(profile,'main')
+  })
+ }
  st=cleanCases74({...profile.state,...personal});vaultInfo=profile.info
 }else{
  // Primera inicialización y migración comparten la ruta de escritura.
@@ -726,7 +743,7 @@ async function syncPersonal03(profile){
  const {cases,fav,notes}=profile.state
  const datos=JSON.stringify({cases,fav,notes})
  const indice=profile.docs04===undefined?null:JSON.stringify(profile.docs04)
- const [result,leido]=await invoke04('perfil_sql',{revision:profile.revision,anterior:profile.previous03||'',datos,indice})
+ const [result,leido]=await invoke04('perfil_sql',{revision:profile.revision,anterior:profile.previous03||'',datos,indice,perfil:JSON.stringify(profile)})
  if(indice!==null){
    if(indice!==leido)throw Error('Índice de documentos incoherente.')
    index04=check04(JSON.parse(leido))
@@ -770,7 +787,7 @@ function writeVault(state,info,rows=null,replace=false){
 }
 function readVault(){return new Promise((ok,fail)=>{let r=docDB.transaction('profile').objectStore('profile').get('main');r.onsuccess=()=>ok(r.result);r.onerror=()=>fail(r.error)})}
 function storageLine(){
-$('storage').textContent=blocked03?'SQLite pendiente · Reinicia METIS':pending03?'Guardando cambios…':localOK?'METIS Desktop 0.6.0 · SQLite verificado · Datos locales':'Error de guardado · Conserva una copia'
+$('storage').textContent=blocked03?'SQLite pendiente · Reinicia METIS':pending03?'Guardando cambios…':localOK?'METIS Desktop 0.6.1 · SQLite verificado · Datos locales':'Error de guardado · Conserva una copia'
 }
 function save(change=true){
 if(!vaultReady)return
@@ -945,14 +962,14 @@ async function sync74(force){
 }
 function dashboard(){
 
-return `<div class="vault">${docError?'<p class="notice">'+esc(docError)+'</p>':''}<div class="vaultHero"><small>METIS Desktop · v0.6.0</small><h2>Tu biblioteca personal</h2><p>${caseList72().length} ${caseList72().length===1?'avería':'averías'} · ${caseList72(true).length} en papelera · ${st.fav.length} ${st.fav.length===1?'favorito':'favoritos'} · ${Object.keys(st.notes).length} ${Object.keys(st.notes).length===1?'nota':'notas'} · ${documentsLocal.length} PDF ${documentsLocal.length===1?'personal':'personales'}</p><div class="line"><button onclick="backup()">Crear copia completa</button><button onclick="preview041()">Comprobar copia</button><button onclick="restore()">Restaurar copia</button></div></div>
-<div class="card"><h3>METIS Desktop · 0.6.0</h3><p>SQLite local · ${data.length} registros de catálogo</p><p>${st.cases.length} ${st.cases.length===1?'avería':'averías'} (incluida la papelera) · ${st.fav.length} ${st.fav.length===1?'favorito':'favoritos'} · ${Object.keys(st.notes).length} ${Object.keys(st.notes).length===1?'nota':'notas'}</p><p>El perfil y las fichas documentales se registran en SQLite. IndexedDB conserva datos de compatibilidad. Sin sincronización.</p></div><div class="vaultCols"><div class="card"><h3>Copia de seguridad</h3><p>${vaultInfo.receipt031?'Última copia verificada al guardar':'Última copia registrada'}<br><b>${stamp(vaultInfo.backup)}</b></p><p>${vaultInfo.changed>vaultInfo.backup?'Hay cambios pendientes de copia.':vaultInfo.backup?'Sin cambios de contenido pendientes.':'Aún no has generado una copia.'}</p>${vaultInfo.receipt031?'<p style="overflow-wrap:anywhere">'+esc(vaultInfo.receipt031.name)+' · '+esc(bytes(vaultInfo.receipt031.size))+'<br>'+esc(vaultInfo.receipt031.folder)+'</p>':''}<p><button onclick="abrirCopias031()">Abrir carpeta de copias</button></p><small>El archivo .metis contiene tus datos, preferencias, vínculos y todas las revisiones de tus PDF. El catálogo se conserva aparte. Guarda el archivo en privado porque está sin cifrar. Puedes comprobarlo sin modificar tu biblioteca.</small></div>
+return `<div class="vault">${docError?'<p class="notice">'+esc(docError)+'</p>':''}<div class="vaultHero"><small>METIS Desktop · v0.6.1</small><h2>Tu biblioteca personal</h2><p>${caseList72().length} ${caseList72().length===1?'avería':'averías'} · ${caseList72(true).length} en papelera · ${st.fav.length} ${st.fav.length===1?'favorito':'favoritos'} · ${Object.keys(st.notes).length} ${Object.keys(st.notes).length===1?'nota':'notas'} · ${documentsLocal.length} PDF ${documentsLocal.length===1?'personal':'personales'}</p><div class="line"><button onclick="backup()">Crear copia completa</button><button onclick="preview041()">Comprobar copia</button><button onclick="restore()">Restaurar copia</button></div></div>
+<div class="card"><h3>METIS Desktop · 0.6.1</h3><p>SQLite local · ${data.length} registros de catálogo</p><p>${st.cases.length} ${st.cases.length===1?'avería':'averías'} (incluida la papelera) · ${st.fav.length} ${st.fav.length===1?'favorito':'favoritos'} · ${Object.keys(st.notes).length} ${Object.keys(st.notes).length===1?'nota':'notas'}</p><p>SQLite conserva el perfil y las fichas documentales. METIS puede reconstruir el perfil de IndexedDB si falta al iniciar. Sin sincronización.</p></div><div class="vaultCols"><div class="card"><h3>Copia de seguridad</h3><p>${vaultInfo.receipt031?'Última copia verificada al guardar':'Última copia registrada'}<br><b>${stamp(vaultInfo.backup)}</b></p><p>${vaultInfo.changed>vaultInfo.backup?'Hay cambios pendientes de copia.':vaultInfo.backup?'Sin cambios de contenido pendientes.':'Aún no has generado una copia.'}</p>${vaultInfo.receipt031?'<p style="overflow-wrap:anywhere">'+esc(vaultInfo.receipt031.name)+' · '+esc(bytes(vaultInfo.receipt031.size))+'<br>'+esc(vaultInfo.receipt031.folder)+'</p>':''}<p><button onclick="abrirCopias031()">Abrir carpeta de copias</button></p><small>El archivo .metis contiene tus datos, preferencias, vínculos y todas las revisiones de tus PDF. El catálogo se conserva aparte. Guarda el archivo en privado porque está sin cifrar. Puedes comprobarlo sin modificar tu biblioteca.</small></div>
 <div class="card"><h3>Documentos en este PC</h3>
 <p>Biblioteca · <b>${bytes(documentsLocal.filter(d=>!d.deletedAt).reduce((n,d)=>n+d.size,0))}</b></p>
 <p>Papelera · <b>${bytes(documentsLocal.filter(d=>d.deletedAt).reduce((n,d)=>n+d.size,0))}</b></p>
 <p class="sub">Tamaño de los PDF registrados. No incluye copias ni datos heredados.</p>
 <button onclick="checkFiles04()">Verificar PDF</button></div></div>
-<div class="card"><h3>Almacenamiento local</h3><p>Los nuevos PDF se guardan en la carpeta de datos de METIS. Los originales migrados se conservan también en IndexedDB durante la transición. Mantén una copia .metis aparte.</p></div>
+<div class="card"><h3>Almacenamiento local</h3><p>Los nuevos PDF se guardan en la carpeta de datos de METIS. Los originales migrados se conservan también en IndexedDB durante la transición. Guarda aparte tu copia .metis y el respaldo del catálogo. Ambos están sin cifrar.</p></div>
 <div class="card"><h3>Catálogo v1.1</h3><p>${total(0)} modelos principales · ${total(5)} fichas auxiliares · ${total(7)} en archivo</p><button onclick="go(4)">Revisar catálogo</button> <button onclick="openArchive()">Archivo de referencias</button></div></div>`
 }
 function need(test){if(!test)throw Error('Copia incompatible, incompleta o dañada.')}
@@ -977,7 +994,7 @@ async function backup(){
   if(!docReady||!localOK||blocked03)throw Error('Revisa el almacenamiento antes de crear una copia completa.')
   checkRevision74(await readVault())
   const time=Date.now(),rows=rawDocs(),snapshot=structuredClone(st)
-  const manifest={format:'METIS',schema:1,version:'0.6.0',catalogo:'1.1',created:time,info:{id:vaultInfo.id,backup:time,changed:vaultInfo.changed},state:snapshot,docs:check04(rows)}
+  const manifest={format:'METIS',schema:1,version:'0.6.1',catalogo:'1.1',created:time,info:{id:vaultInfo.id,backup:time,changed:vaultInfo.changed},state:snapshot,docs:check04(rows)}
   validateState({...snapshot,version:'0.4',catalogo:'1.1'})
   const json=new Blob([JSON.stringify(manifest)])
   const head='METIS061'+String(json.size).padStart(12,'0')+await digest(json)
@@ -1096,6 +1113,7 @@ st=next;vaultInfo=info;localOK=true;await loadDocs();theme(false);storageLine();
 }
 
 function validateState(a){
+if(!Array.isArray(a.fav)||new Set(a.fav).size!==a.fav.length)throw Error('Lista de favoritos inválida o duplicada. No se puede importar.')
 need(Array.isArray(a.cases)&&Array.isArray(a.fav)&&a.notes&&typeof a.notes==='object'&&!Array.isArray(a.notes))
 a.refs??={}
 if(Array.isArray(a.refs)||typeof a.refs!=='object'||!Object.entries(a.refs).every(([k,v])=>db.has(k)&&Array.isArray(v)&&v.every(r=>Array.isArray(r)&&r.length===4&&r.every(t=>typeof t==='string'))))throw Error()
