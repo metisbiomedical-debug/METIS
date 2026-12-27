@@ -1,7 +1,7 @@
 const vm=require('vm'),fs=require('fs'),assert=require('assert/strict'),{DatabaseSync}=require('node:sqlite')
 const src=fs.readFileSync('client/app.js','utf8')
 function part(a,b){let start=src.indexOf(a);assert(start>=0);let stop=src.indexOf(b,start);assert(stop>start);return src.slice(start,stop)}
-const js=part('function need(test)','function restore()')+part('function validateState','function draw()')+part('async function fingerprint','function editDoc(')+part('function cleanCases74','function dashboard')+part('let index04=','async function readVault')+part('function choose062','async function initDocs')+part('const rawDocs=','function writeVault(')
+const js=part('function draft70','function formCase')+part('function need(test)','function restore()')+part('function validateState','function draw()')+part('async function fingerprint','function editDoc(')+part('function cleanCases74','function dashboard')+part('let index04=','async function readVault')+part('function choose062','async function initDocs')+part('const rawDocs=','function writeVault(')
 const sql=new DatabaseSync(':memory:'),read=p=>fs.readFileSync('src-tauri/src/'+p,'utf8')
 sql.exec('PRAGMA trusted_schema=OFF; PRAGMA foreign_keys=ON;'+read('schema.sql')+read('docs.sql'))
 function commit(indice){
@@ -33,6 +33,10 @@ const a={documentsLocal:[],document:{createElement:()=>({remove(){},showModal(){
 }}}}}
 vm.createContext(a)
 vm.runInContext(js+'\nthis.rawDocs=rawDocs',a)
+const text70=a.draft70({sym:'Prueba',hypothesis:'Cable',parts:'P-123',state:'Abierta'})
+assert.match(text70,/Hipótesis — Cable/)
+assert.match(text70,/P-123/)
+assert.doesNotMatch(text70,/confirmada|cerrada|resuelta/i)
 async function save(rows,replace=false){
  const docs04=await a.prepare04(rows,replace)
  await a.syncPersonal03({state:a.st,docs04});await a.loadDocs()
@@ -59,17 +63,24 @@ let other=new Blob(['%PDF-1.5\nsegunda revisión'])
 let rev={...doc,revision:2,hash:await a.fingerprint(other),file:other}
 let both=await save([rev]);assert.equal(both.length,2)
 await assert.rejects(save([{...both[1],revision:1}]))
+const old70={id:'INC-2026-0001',eq:'TEST',date:'1/1/2026',sym:'Test',fw:'',tests:'',checks:'Texto anterior',state:'Abierta'}
+a.st.cases=[old70,{...old70,id:'INC-2026-0002',case70:true,legacyChecks:'',manualHash:row.hash,manualLabel:'Manual',pdfPage:'12',action:'Revisión',cause:'',hypothesis:'Cable',parts:'P-123',errorCode:'T-1'}]
+assert.throws(()=>a.validateState({...a.st,version:'0.4',catalogo:'1.1',cases:[{...a.st.cases[1],pdfPage:'-1'}]}))
 const trash=await save(both.map(d=>({...d,deletedAt:123})));assert.equal(trash[1].deletedAt,123)
 await a.backup();assert(result.includes('Abrir carpeta'),result)
 const original=new Blob(all),before=JSON.stringify(a.rawDocs())
 const report=await a.inspect041(original)
 assert.equal(report.trash,2);assert.equal(report.pdfs,2);assert.equal(report.notes,1)
-assert.equal(report.version,'0.6.2')
+assert.equal(report.version,'0.7.0')
 await assert.rejects(a.inspect041(original.slice(0,-1)))
 const altered=new Uint8Array(await original.arrayBuffer());altered[altered.length-1]^=1
 await assert.rejects(a.inspect041(new Blob([altered])))
 assert.equal(JSON.stringify(a.rawDocs()),before)
 let parsed=await a.unpack(new Blob(all)),checked=await a.verifiedRows(parsed.docs,false)
+assert.equal(parsed.state.cases[0].checks,'Texto anterior')
+assert.equal(parsed.state.cases[1].manualHash,row.hash)
+assert.equal(parsed.state.cases[1].pdfPage,'12')
+assert.equal(parsed.state.cases[1].parts,'P-123')
 assert.equal(a.validateState({...parsed.state,version:'0.4',catalogo:'1.1'}).docStars.length,1);assert.equal(checked.length,2);assert.equal(checked[0].deletedAt,123)
 await save(both);assert(!a.rawDocs()[1].deletedAt)
 mode='io';saved=false;await a.backup();assert(!saved);mode='ok'

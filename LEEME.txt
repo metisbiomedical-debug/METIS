@@ -1,24 +1,15 @@
-METIS Desktop 0.6.2 · Piloto Windows
-Requiere la rama develop limpia y la etiqueta desktop-v0.6.1.
-Conserva una copia .metis verificada en la 0.6.1 y el catálogo aparte.
-Cierra METIS. Extrae el ZIP fuera del proyecto. Ejecuta actualizar.mjs desde la raíz.
-El actualizador verifica el perfil sin modificarlo. No se distribuyen datos en este paquete.
+METIS Desktop 0.7.0 · Piloto Windows
+Desde develop limpia y etiquetada desktop-v0.6.2. Guarda la copia .metis comprobada y el catálogo aparte.
+Con METIS cerrado, extrae el paquete fuera del proyecto y ejecuta actualizar.mjs desde la raíz.
 npm.cmd install
 node tools/prueba-documentos.cjs
 npx.cmd tauri build --debug --no-bundle
 .\src-tauri\target\debug\metis-desktop.exe
 
-Usa una sola instancia en la primera apertura. Si hay una revisión pendiente de la
-0.6.1, METIS comprueba los PDF y pide confirmación. Si no reconoces el cambio,
-cancela y conserva los archivos. Un conflicto impide la migración.
-Después de migrar, el perfil completo se lee y guarda en personal-v1.sqlite.
-Los PDF siguen separados en Documentos. La copia antigua de IndexedDB queda intacta
-y puede contener datos antiguos, incluidos PDF retirados después de la migración.
-No vuelvas a abrir ejecutables anteriores ni borres archivos de datos.
-La aplicación sigue siendo local, sin sincronización con Drive.
-Al cerrar tras la primera apertura ejecuta
-node tools/verificar-perfil.mjs
-Debe mostrar Perfil SQLite activo. Comprueba los documentos desde la app.
-Verifica la persistencia tras reiniciar. Crea y comprueba una copia .metis nueva.
-El catálogo se conserva aparte. Las copias locales no están cifradas.
-Para comprobar el catálogo ejecuta node tools/catalogo.mjs verificar.
+Averías · La ficha admite código, pruebas, hipótesis, causa confirmada, intervención, repuestos y resultados.
+Se mantiene el texto conjunto de las fichas anteriores. Al volver a guardar un cierre se solicitan las comprobaciones y la confirmación.
+Cada avería admite una revisión identificada por su contenido y una página del PDF. El salto depende del visor de Windows.
+El borrador editable se genera localmente. Copiar no guarda cambios ni envía datos. La edición del borrador es temporal.
+El estado registrado no acredita aptitud clínica. No incluyas identificadores privados.
+Después de cerrar METIS, comprueba el perfil con node tools/verificar-perfil.mjs y el catálogo con node tools/catalogo.mjs verificar.
+Las copias .metis no están cifradas. Conserva una copia de la versión anterior por separado.

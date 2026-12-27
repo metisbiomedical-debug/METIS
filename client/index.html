@@ -110,6 +110,18 @@ dialog.pdf021[open]{display:flex;flex-direction:column}
 .pdf021 .close021:hover{background:#b82035;color:white}
 .pdf021 button:focus-visible{outline:3px solid #4693ed;outline-offset:1px}
 .pdf021 iframe{flex:1;min-height:0;width:100%;border:0;display:block}
+</style><style>
+dialog:has(#caseform){width:min(780px,96vw)}
+#caseform .grid70{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+#caseform label{min-width:0;display:block;margin:10px 0}
+#caseform [hidden]{display:none}
+#caseform textarea{min-height:68px;resize:vertical}
+#caseform #draft70{min-height:165px}
+#caseform details{padding:12px 14px;margin:10px 0;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+#caseform summary{cursor:pointer;font-weight:650}
+#caseform .foot70{padding-top:10px;justify-content:space-between}
+#caseform .line{flex-wrap:wrap}
+@media(max-width:600px){#caseform .grid70{grid-template-columns:100%}}
 </style><body><header><div class="wrap"><button onclick="go(6)" class="plain line logo" aria-label="METIS · Inicio"><span class="crest"><img id="seal" alt="" src="/192.png"></span>METIS</button><nav id="nav"></nav><button class="push primary" onclick="formCase()" id="newcase"></button><button class="plain" id="theme" aria-label="Cambiar tema" onclick="theme()"></button><button title="Perfil y datos" aria-label="Perfil y datos" title="Mis datos" aria-label="Mis datos" class="avatar" onclick="go(5)">M</button></div></header>
 <main><article><div id="hero" class="hero"><canvas id="wave" width="1260" height="520"></canvas><h1 id="title"></h1><p>Tu biblioteca de electromedicina</p><div class="line search" id="search"><span id="glass"></span><input id="q" type="search" aria-label="Buscar" autocomplete="off"><button onclick="q.focus()" aria-label="Foco de búsqueda">/</button></div></div><div id="tools"></div><div id="columns" class="row" hidden></div><div id="results"></div><footer class="status" id="storage"></footer></article></main><dialog id="modal"></dialog><div role="status" id="toast"></div>
 <script src="biblioteca.js"></script><script src="boot.js"></script></body></html><!--ISC License

@@ -20,7 +20,7 @@ const back=document.createElement('button');back.type='button';back.textContent=
 const cross=document.createElement('button');cross.type='button';cross.className='close021';
 cross.textContent='×';cross.title='Cerrar PDF';cross.setAttribute('aria-label','Cerrar PDF');
 back.onclick=cross.onclick=()=>box.close();
-const view=document.createElement('iframe');view.title='Documento PDF';view.src=url;
+const view=document.createElement('iframe');view.title='Documento PDF';view.src=url+(/^[1-9][0-9]{0,5}$/.test(a.dataset.page||'')?'#page='+a.dataset.page:'');
 toolbar.append(back,cross);box.append(toolbar,view);document.body.appendChild(box);
 box.onclose=()=>{URL.revokeObjectURL(url);box.remove();if(a.isConnected)a.focus({preventScroll:true})};
 box.showModal();
@@ -53,7 +53,7 @@ let filters={},stats={},terms={},sorted=[],recent={},favOnly=false
 function prepare(){
 stats={};terms={};recent={}
 st.recent.forEach((v,i)=>{recent[v]=i});if(section!==4)st.recent.forEach((v,i)=>{let k=rootOf(v);recent[k]=Math.min(i,recent[k]??999)})
-for(let c of caseList72()){stats[c.eq]=(stats[c.eq]||0)+1;terms[c.eq]=(terms[c.eq]||'')+' '+norm([c.sym,c.tests,c.id])}
+for(let c of caseList72()){stats[c.eq]=(stats[c.eq]||0)+1;terms[c.eq]=(terms[c.eq]||'')+' '+norm(Object.values(c))}
 const count=i=>section===4?(stats[i]||0):members(i).reduce((n,j)=>n+(stats[j]||0),0);let a=st.order,k=['marca','modelo','familia','tipo','id'][a>>1]
 sorted=data.slice().sort((x,y)=>(a>=12?(Number(!x.kind)-Number(!y.kind)||coll.compare(x.kind,y.kind)*(a===12?1:-1)):a===10?(recent[x.id]??999)-(recent[y.id]??999):a===11?count(y.id)-count(x.id):coll.compare(x[k],y[k])*(a%2?-1:1))||coll.compare(x.marca,y.marca)||coll.compare(x.modelo,y.modelo)||coll.compare(x.id,y.id))
 }
@@ -107,7 +107,7 @@ function incidents72(){
  let rows=caseList72(bin72).filter(c=>!q.value.trim()||matches(db.get(c.eq).str+norm(Object.values(c)),q.value))
  if(bin72)rows.sort((a,b)=>b.deletedAt-a.deletedAt)
  let [visible,bar]=slice75(rows)
- let content=visible.map(c=>`<section class="card inc72"><small>${esc(c.id+' · '+c.date+' · '+c.state)}</small><h3>${esc(eqName(c.eq))}</h3><p>${esc(c.sym)}</p>${bin72?`<p class="sub">En la papelera desde ${stamp(c.deletedAt)}</p><div class="line"><button class="primary" onclick="move72('${c.id}',true)">Restaurar avería</button><button class="trash72" onclick="purge73('${c.id}')">Eliminar definitivamente</button></div>`:`<div class="line"><button onclick="formCase('${c.eq}','${c.id}')">Ver y editar</button><button class="trash72" onclick="move72('${c.id}')">Mover a la papelera</button></div>`}</section>`).join('')+bar
+ let content=visible.map(c=>`<section class="card inc72"><small>${esc(c.id+' · '+c.date+' · '+c.state)}</small><h3>${esc(eqName(c.eq))}</h3><p>${c.errorCode?'<strong>'+esc(c.errorCode)+'</strong> · ':''}${esc(c.sym)}</p>${c.action?'<p class="sub">'+esc(c.action)+'</p>':''}${bin72?`<p class="sub">En la papelera desde ${stamp(c.deletedAt)}</p><div class="line"><button class="primary" onclick="move72('${c.id}',true)">Restaurar avería</button><button class="trash72" onclick="purge73('${c.id}')">Eliminar definitivamente</button></div>`:`<div class="line"><button onclick="formCase('${c.eq}','${c.id}')">Ver y editar</button><button class="trash72" onclick="move72('${c.id}')">Mover a la papelera</button></div>`}</section>`).join('')+bar
  return `<div class="line bar tabs72"><button class="${!bin72?'primary':''}" aria-pressed="${!bin72}" onclick="caseTab72(false)">Historial · ${caseList72().length}</button><button class="${bin72?'primary':''}" aria-pressed="${bin72}" onclick="caseTab72(true)">Papelera · ${caseList72(true).length}</button></div>${bin72?'<p class="sub">Puedes restaurar cada avería o eliminarla definitivamente. No hay borrado automático. La papelera se incluye en las copias y se sincroniza si has activado esa opción.</p>':''}${content||`<div class="empty">${q.value?'Sin coincidencias para esta búsqueda.':bin72?'La papelera está vacía.':'Aún no hay averías registradas.<p><button onclick="formCase()">Registrar la primera avería</button></p>'}</div>`}`
 }
 function go(i,keep=false){if(i===2)library06.reset();bin72=false;bin77=false;clearCols();
@@ -699,24 +699,106 @@ bin77=false;if(section===2){library06.reset();q.value=''}render();msg('Documento
 }
 }
 
+function draft70(c){
+ const sentence=t=>t.trim().replace(/([^.!?])$/,'$1.')
+ return [['Síntoma comunicado',c.sym],['Código',c.errorCode],['Variante o firmware',c.fw],['Pruebas',c.tests],['Hipótesis',c.hypothesis],['Causa confirmada',c.cause],['Registro anterior',c.legacyChecks],['Intervención',c.action],['Repuestos utilizados',c.parts],['Comprobaciones posteriores',c.checks],['Documento',c.manualLabel],['Página del PDF',c.pdfPage],['Estado',c.state]].filter(([,v])=>v).map(([k,v])=>k+' — '+sentence(v)).join('\n')
+}
 function formCase(id='',cid=''){
-modal.dataset.original=cid?id:'';let c=st.cases.find(a=>a.id===cid)||{},x=db.get(id)
-pop(cid||'Nueva avería',`<form id="caseform"><p class="sub">Solo información técnica. Omite pacientes, ubicaciones, credenciales y números de inventario.</p>
-<label>Buscar equipo<input id="find" placeholder="Modelo, marca o código" value="${id}" oninput="choices()"></label><label>Ficha del catálogo<select required id="eq"></select></label>
-<label>Síntoma o código de error<textarea id="sym" required maxlength="2000">${esc(c.sym)}</textarea></label>
-<details ${cid?'open':''}><summary>Pruebas, intervención y seguimiento</summary>
-<label>Variante o firmware<input id="fw" value="${esc(c.fw)}"></label><label>Pruebas, resultados e hipótesis<textarea id="tests">${esc(c.tests)}</textarea></label><label>Intervención y comprobaciones posteriores<textarea id="checks">${esc(c.checks)}</textarea></label>
-<label>Estado<select id="state">${opts(['Abierta','Pendiente de reconstruir','Derivada','Resuelta técnicamente','Cerrada según protocolo local'])}</select></label><label id="confirmLine" hidden><input style="display:inline;width:auto" type="checkbox" id="confirm"> Confirmo el estado según la evidencia registrada y el protocolo aplicable.</label></details>
-<p class="sub">El registro no acredita aptitud clínica.</p><button class="primary">Guardar avería</button> ${cid?`<button class="trash72" type="button" onclick="move72('${cid}')">Mover a la papelera</button>`:''}</form>`)
-choices();if(x)$('eq').value=id
-$('state').value=c.state||'Abierta'
-function update(){let done=$('state').selectedIndex>=3;$('confirmLine').hidden=!done;$('confirm').required=done;$('confirm').checked=false;$('checks').required=done}
-$('state').onchange=update;update()
-$('caseform').onsubmit=e=>{e.preventDefault();if(!$('sym').value.trim()||($('confirm').required&&!$('checks').value.trim()))return alert('Completa los campos obligatorios con texto.')
-let now=new Date(),date=now.toLocaleDateString('es-ES')
-let rec={id:cid||newID73(now),date:c.date||date,updated:date}
-for(let k of ['eq','sym','fw','tests','checks','state'])rec[k]=$(k).value.trim()
-if(cid)Object.assign(c,rec);else st.cases.unshift(rec);save();modal.close();go(3);msg(localOK?'Guardando avería en este PC':'Solo en memoria. Exporta tus datos.')}}
+ modal.dataset.original=cid?id:''
+ const c=st.cases.find(a=>a.id===cid)||{},old=c.case70?c.legacyChecks:c.checks
+ const input=(key,title,val=c[key])=>`<label>${title}<input id="${key}" maxlength="300" value="${esc(val)}"></label>`
+ const area=(key,title,val=c[key])=>`<label>${title}<textarea id="${key}" maxlength="6000" rows="2">${esc(val)}</textarea></label>`
+ pop(cid||'Nueva avería',`<form id="caseform">
+ <p class="sub">Solo datos técnicos. Omite pacientes, ubicaciones, credenciales y números de inventario.</p>
+ <div class="grid70"><label>Buscar equipo<input id="find" placeholder="Modelo, marca o código" value="${esc(id)}"></label><label>Ficha del catálogo<select required id="eq"></select></label></div>
+ ${area('sym','Síntoma comunicado *')}
+ <div class="grid70">${input('errorCode','Código de error')}${input('fw','Variante o firmware')}</div>
+ <details ${cid?'open':''}><summary>1 · Diagnóstico</summary>
+ ${area('tests',cid&&!c.case70?'Pruebas, resultados e hipótesis anteriores':'Pruebas y resultados')}
+ <div class="grid70">${area('hypothesis','Hipótesis por comprobar')}${area('cause','Causa confirmada')}</div></details>
+ <details id="work70" ${old||c.action||c.checks?'open':''}><summary>2 · Intervención y verificación</summary>
+ ${old?'<p class="sub">Intervención y comprobaciones anteriores</p><p style="white-space:pre-wrap">'+esc(old)+'</p>':''}
+ <div class="grid70">${area('action','Trabajo realizado')}${area('parts','Repuestos y referencias')}</div>
+ ${area('checks','Comprobaciones posteriores y resultados',c.case70?c.checks:'')}</details>
+ <details ${c.manualHash?'open':''}><summary>3 · Manual y página</summary>
+ <label>Revisión vinculada al equipo<select id="manual70"></select></label>
+ <div class="line"><label>Página del PDF<input type="number" min="1" max="999999" id="page70" value="${esc(c.pdfPage)}"></label>
+ <a id="open70" hidden>Abrir PDF</a></div><p class="sub" id="ref70"></p></details>
+ <label>Estado<select id="state">${opts(['Abierta','Pendiente de reconstruir','Derivada','Resuelta técnicamente','Cerrada según protocolo local'])}</select></label>
+ <label id="confirmLine" hidden><input style="display:inline;width:auto" type="checkbox" id="confirm"> Confirmo el estado según la evidencia registrada y el protocolo aplicable.</label>
+ <p class="sub">El registro no acredita aptitud clínica.</p>
+ <details><summary>Parte técnico · Revisar y copiar</summary>
+ <p class="sub">Borrador local. Los ajustes del texto solo se aplican al copiar. Guarda la ficha por separado.</p>
+ <textarea id="draft70" aria-label="Borrador del parte" rows="7"></textarea>
+ <div class="line"><button type="button" id="generate70">Generar borrador</button><button type="button" id="copy70">Copiar texto</button></div></details>
+ <div class="line foot70"><button class="primary" id="save70">Guardar avería</button>${cid?`<button class="trash72" type="button" onclick="move72('${cid}')">Mover a la papelera</button>`:''}</div></form>`)
+ const eq=$('eq'),manual=$('manual70'),pg=$('page70'),link=$('open70'),form=$('caseform')
+ choices();if(db.has(id))eq.value=id
+ $('sym').required=true
+ let selected=c.manualHash||'',label=c.manualLabel||''
+ function preview(){
+  const d=documentsLocal.find(x=>x.hash===manual.value&&!x.deletedAt)
+  link.hidden=!d
+  pg.disabled=!manual.value
+  link.href=d?'#pdf-'+d.hash:'#'
+  link.dataset.page=pg.value?String(Number(pg.value)):''
+  $('ref70').textContent=d?[lifeOf05(d),d.status,'Comprueba la aplicabilidad al equipo y la versión.'].join(' · '):manual.value?'Revisión no disponible. Se conserva la referencia original.':'Selecciona un equipo con documentos vinculados.'
+ }
+ function refresh(){
+  const docs=eq.value?linked(eq.value).sort(sort05):[]
+  const title=d=>[d.title,d.ref,'Rev. '+(d.meta?.rev||'local '+d.revision),lifeOf05(d)].filter(Boolean).join(' · ')
+  manual.replaceChildren(new Option('Sin manual',''))
+  for(const d of docs)manual.add(new Option(title(d),d.hash))
+  if(selected&&!docs.some(d=>d.hash===selected))manual.add(new Option(label+' · Fuera de la selección',selected))
+  manual.value=selected;preview()
+ }
+ manual.onchange=()=>{selected=manual.value;label=selected?manual.selectedOptions[0].text:'';pg.value='';preview()}
+ pg.oninput=preview
+ eq.onchange=refresh
+ $('find').oninput=()=>{choices();refresh()}
+ refresh()
+ $('state').value=c.state||'Abierta'
+ function update(){
+  const done=$('state').selectedIndex>=3
+  $('confirmLine').hidden=!done;$('confirm').required=done;$('confirm').checked=false
+  if(done)$('work70').open=true
+ }
+ $('state').onchange=update;update()
+ function fields(){
+  const rec={case70:true,legacyChecks:old||'',manualHash:manual.value,manualLabel:label,pdfPage:manual.value&&pg.value?String(Number(pg.value)):''}
+  for(const k of ['eq','sym','fw','tests','checks','state','errorCode','hypothesis','cause','action','parts'])rec[k]=$(k).value.trim()
+  return rec
+ }
+ const draft=$('draft70')
+ form.oninput=e=>{if(e.target!==draft){draft.value='';if(e.target!==$('confirm'))$('confirm').checked=false}}
+ $('generate70').onclick=()=>{
+  if(!$('sym').value.trim())return alert('Indica el síntoma.')
+  if($('confirm').required&&!$('confirm').checked)return alert('Confirma el estado antes de generar el parte.')
+  if($('confirm').required&&!$('checks').value.trim())return alert('Registra las comprobaciones posteriores.')
+  draft.value=draft70(fields())
+ }
+ $('copy70').onclick=async()=>{
+  if(!draft.value.trim())return alert('Genera o escribe el borrador primero.')
+  try{await navigator.clipboard.writeText(draft.value);$('copy70').textContent='Copiado';setTimeout(()=>{if(form.isConnected)$('copy70').textContent='Copiar texto'},1600)}
+  catch{draft.focus();draft.select();alert('Texto seleccionado. Pulsa Ctrl+C para copiarlo.')}
+ }
+ form.onsubmit=async e=>{
+  e.preventDefault()
+  const rec=fields()
+  if(!rec.sym||!db.has(rec.eq))return alert('Selecciona el equipo e indica el síntoma.')
+  if(rec.manualHash&&!linked(rec.eq).some(d=>d.hash===rec.manualHash)&&!(rec.eq===c.eq&&rec.manualHash===c.manualHash))return alert('Revisa el manual del equipo seleccionado.')
+  if($('confirm').required&&(!rec.checks||!$('confirm').checked))return alert('Registra las comprobaciones posteriores y confirma el estado.')
+  if(!docReady||!localOK||blocked03)return alert('Revisa el almacenamiento antes de guardar.')
+  const now=new Date(),date=now.toLocaleDateString('es-ES')
+  Object.assign(rec,{id:cid||newID73(now),date:c.date||date,updated:date})
+  const next={...st,cases:cid?st.cases.map(v=>v.id===cid?{...v,...rec}:v):[rec,...st.cases]}
+  const info={...vaultInfo,changed:Date.now()}
+  modal.inert=true;modal.oncancel=ev=>ev.preventDefault()
+  try{await writeVault(next,info);st=next;vaultInfo=info;modal.close();go(3);msg('Avería guardada en SQLite')}
+  catch(err){alert(err.message)}
+  finally{modal.inert=false;modal.oncancel=null}
+ }
+}
 function choices(){let list=data.filter(x=>!hiddenRef(x)&&matches(x.str,$('find').value));if(live($('find').value)||modal.dataset.original===$('find').value&&db.has($('find').value))list=[db.get($('find').value)];$('eq').innerHTML=(list.length===1?'':'<option value="">'+(list.length?'Selecciona una ficha · '+fmt(list.length)+' resultados':'Sin resultados')+'</option>')+list.slice(0,100).map(x=>'<option value="'+x.id+'">'+esc(x.kind+' · '+x.marca+' · '+x.modelo+' · '+x.id)+'</option>').join('')}
 let vaultInfo={id:'',changed:0,backup:0}, vaultReady=false
 const stamp=t=>t?new Date(t).toLocaleString('es-ES',{dateStyle:'medium',timeStyle:'short'}):'Sin registrar'
@@ -755,7 +837,7 @@ function writeVault(state,info,rows=null,replace=false){
  return task
 }
 function storageLine(){
-$('storage').textContent=blocked03?'Guardado sin confirmar · Reinicia METIS':pending03?'Guardando cambios…':localOK?'METIS Desktop 0.6.2 · Perfil SQLite · Datos locales':'Error de guardado · Conserva una copia'
+$('storage').textContent=blocked03?'Guardado sin confirmar · Reinicia METIS':pending03?'Guardando cambios…':localOK?'METIS Desktop 0.7.0 · Perfil SQLite · Datos locales':'Error de guardado · Conserva una copia'
 }
 function save(change=true){
 if(!vaultReady)return
@@ -775,8 +857,8 @@ function cleanCases74(state){
 }
 function dashboard(){
 
-return `<div class="vault">${docError?'<p class="notice">'+esc(docError)+'</p>':''}<div class="vaultHero"><small>METIS Desktop · v0.6.2</small><h2>Tu biblioteca personal</h2><p>${caseList72().length} ${caseList72().length===1?'avería':'averías'} · ${caseList72(true).length} en papelera · ${st.fav.length} ${st.fav.length===1?'favorito':'favoritos'} · ${Object.keys(st.notes).length} ${Object.keys(st.notes).length===1?'nota':'notas'} · ${documentsLocal.length} PDF ${documentsLocal.length===1?'personal':'personales'}</p><div class="line"><button onclick="backup()">Crear copia completa</button><button onclick="preview041()">Comprobar copia</button><button onclick="restore()">Restaurar copia</button></div></div>
-<div class="card"><h3>METIS Desktop · 0.6.2</h3><p>SQLite local · ${data.length} registros de catálogo</p><p>${st.cases.length} ${st.cases.length===1?'avería':'averías'} (incluida la papelera) · ${st.fav.length} ${st.fav.length===1?'favorito':'favoritos'} · ${Object.keys(st.notes).length} ${Object.keys(st.notes).length===1?'nota':'notas'}</p><p>SQLite es el almacén principal del perfil y del índice documental. Sin sincronización.</p></div><div class="vaultCols"><div class="card"><h3>Copia de seguridad</h3><p>${vaultInfo.receipt031?'Última copia verificada al guardar':'Última copia registrada'}<br><b>${stamp(vaultInfo.backup)}</b></p><p>${vaultInfo.changed>vaultInfo.backup?'Hay cambios pendientes de copia.':vaultInfo.backup?'Sin cambios de contenido pendientes.':'Aún no has generado una copia.'}</p>${vaultInfo.receipt031?'<p style="overflow-wrap:anywhere">'+esc(vaultInfo.receipt031.name)+' · '+esc(bytes(vaultInfo.receipt031.size))+'<br>'+esc(vaultInfo.receipt031.folder)+'</p>':''}<p><button onclick="abrirCopias031()">Abrir carpeta de copias</button></p><small>El archivo .metis contiene tus datos, preferencias, vínculos y todas las revisiones de tus PDF. El catálogo se conserva aparte. Guarda el archivo en privado porque está sin cifrar. Puedes comprobarlo sin modificar tu biblioteca.</small></div>
+return `<div class="vault">${docError?'<p class="notice">'+esc(docError)+'</p>':''}<div class="vaultHero"><small>METIS Desktop · v0.7.0</small><h2>Tu biblioteca personal</h2><p>${caseList72().length} ${caseList72().length===1?'avería':'averías'} · ${caseList72(true).length} en papelera · ${st.fav.length} ${st.fav.length===1?'favorito':'favoritos'} · ${Object.keys(st.notes).length} ${Object.keys(st.notes).length===1?'nota':'notas'} · ${documentsLocal.length} PDF ${documentsLocal.length===1?'personal':'personales'}</p><div class="line"><button onclick="backup()">Crear copia completa</button><button onclick="preview041()">Comprobar copia</button><button onclick="restore()">Restaurar copia</button></div></div>
+<div class="card"><h3>METIS Desktop · 0.7.0</h3><p>SQLite local · ${data.length} registros de catálogo</p><p>${st.cases.length} ${st.cases.length===1?'avería':'averías'} (incluida la papelera) · ${st.fav.length} ${st.fav.length===1?'favorito':'favoritos'} · ${Object.keys(st.notes).length} ${Object.keys(st.notes).length===1?'nota':'notas'}</p><p>SQLite es el almacén principal del perfil y del índice documental. Sin sincronización.</p></div><div class="vaultCols"><div class="card"><h3>Copia de seguridad</h3><p>${vaultInfo.receipt031?'Última copia verificada al guardar':'Última copia registrada'}<br><b>${stamp(vaultInfo.backup)}</b></p><p>${vaultInfo.changed>vaultInfo.backup?'Hay cambios pendientes de copia.':vaultInfo.backup?'Sin cambios de contenido pendientes.':'Aún no has generado una copia.'}</p>${vaultInfo.receipt031?'<p style="overflow-wrap:anywhere">'+esc(vaultInfo.receipt031.name)+' · '+esc(bytes(vaultInfo.receipt031.size))+'<br>'+esc(vaultInfo.receipt031.folder)+'</p>':''}<p><button onclick="abrirCopias031()">Abrir carpeta de copias</button></p><small>El archivo .metis contiene tus datos, preferencias, vínculos y todas las revisiones de tus PDF. El catálogo se conserva aparte. Guarda el archivo en privado porque está sin cifrar. Puedes comprobarlo sin modificar tu biblioteca.</small></div>
 <div class="card"><h3>Documentos en este PC</h3>
 <p>Biblioteca · <b>${bytes(documentsLocal.filter(d=>!d.deletedAt).reduce((n,d)=>n+d.size,0))}</b></p>
 <p>Papelera · <b>${bytes(documentsLocal.filter(d=>d.deletedAt).reduce((n,d)=>n+d.size,0))}</b></p>
@@ -807,7 +889,7 @@ async function backup(){
   if(!docReady||!localOK||blocked03)throw Error('Revisa el almacenamiento antes de crear una copia completa.')
   checkRevision74(await readVault())
   const time=Date.now(),rows=rawDocs(),snapshot=structuredClone(st)
-  const manifest={format:'METIS',schema:1,version:'0.6.2',catalogo:'1.1',created:time,info:{id:vaultInfo.id,backup:time,changed:vaultInfo.changed},state:snapshot,docs:check04(rows)}
+  const manifest={format:'METIS',schema:1,version:'0.7.0',catalogo:'1.1',created:time,info:{id:vaultInfo.id,backup:time,changed:vaultInfo.changed},state:snapshot,docs:check04(rows)}
   validateState({...snapshot,version:'0.4',catalogo:'1.1'})
   const json=new Blob([JSON.stringify(manifest)])
   const head='METIS061'+String(json.size).padStart(12,'0')+await digest(json)
@@ -938,6 +1020,11 @@ if(!['0.1','0.2','0.3','0.4'].includes(a.version)||!['1.0','1.1'].includes(a.cat
 
 need(Array.isArray(a.recent)&&a.recent.every(k=>db.has(k))&&typeof a.dark==='boolean'&&typeof a.cards==='boolean'&&Number.isInteger(a.order)&&a.order>=0&&a.order<orderNames.length)
 need(a.cases.every(c=>['Abierta','Pendiente de reconstruir','Derivada','Resuelta técnicamente','Cerrada según protocolo local'].includes(c.state)))
+for(const c of a.cases)if(c.case70!==undefined){
+ need(c.case70===true&&['errorCode','hypothesis','cause','parts','action','manualLabel','manualHash','pdfPage','legacyChecks'].every(k=>typeof c[k]==='string'))
+ need(!c.manualHash||/^[a-f0-9]{64}$/.test(c.manualHash))
+ need(!c.pdfPage||c.manualHash&&/^[1-9][0-9]{0,5}$/.test(c.pdfPage))
+}
 a=cleanCases74(a)
 let {archive,links,fav,cases,notes,dark,cards,order,recent,refs}=a
 need(a.lastCase===undefined||Number.isSafeInteger(a.lastCase)&&a.lastCase>=0)
