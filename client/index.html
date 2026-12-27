@@ -52,7 +52,7 @@ dialog .panel p{margin:6px 0}
 .kind{font-weight:550;line-height:1.35;color:var(--ink)}.kind.pending{color:var(--muted);font-weight:400;font-style:italic}
 .grid .model .desc{font-size:14px;font-weight:550;margin-top:8px;display:block;color:var(--ink)}
 @media(min-width:741px){
-.row{grid-template-columns:minmax(0,1.60fr) minmax(0,1.20fr) minmax(0,1fr) minmax(0,1fr) 78px 38px;gap:12px}
+.row{grid-template-columns:minmax(0,1.60fr) minmax(0,1.20fr) minmax(0,1fr) minmax(0,1fr) 144px 38px;gap:12px}
 .row.item .model .desc{display:none}
 .row.item .model{min-width:0}
 .row.head button{white-space:normal}
@@ -157,6 +157,13 @@ dialog:has(#catalog80){width:min(720px,96vw)}
 #catalog80 .bar{flex-wrap:wrap;margin-top:18px}
 #matches80 .notice{display:block;overflow-wrap:anywhere}
 #matches80 button{margin-left:6px}
+</style><style>
+.event90{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.event90 small{display:block;color:var(--muted);margin:4px 0}
+.event90 button{flex:none}
+dialog textarea[readonly]{width:100%;min-height:110px}
+dialog code{overflow-wrap:anywhere}
+@media(min-width:901px){.row.item>span:nth-last-child(2){font:12px ui-monospace,Consolas,monospace}}
 </style><body><header><div class="wrap"><button onclick="go(6)" class="plain line logo" aria-label="METIS · Inicio"><span class="crest"><img id="seal" alt="" src="/192.png"></span>METIS</button><nav id="nav"></nav><button class="push primary" onclick="formCase()" id="newcase"></button><button class="plain" id="theme" aria-label="Cambiar tema" onclick="theme()"></button><button title="Perfil y datos" aria-label="Perfil y datos" title="Mis datos" aria-label="Mis datos" class="avatar" onclick="go(5)">M</button></div></header>
 <main><article><div id="hero" class="hero"><canvas id="wave" width="1260" height="520"></canvas><h1 id="title"></h1><p>Tu biblioteca de electromedicina</p><div class="line search" id="search"><span id="glass"></span><input id="q" type="search" aria-label="Buscar" autocomplete="off"><button onclick="q.focus()" aria-label="Foco de búsqueda">/</button></div></div><div id="tools"></div><div id="columns" class="row" hidden></div><div id="results"></div><footer class="status" id="storage"></footer></article></main><dialog id="modal"></dialog><div role="status" id="toast"></div>
 <script src="biblioteca.js"></script><script src="boot.js"></script></body></html><!--ISC License

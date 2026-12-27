@@ -86,7 +86,7 @@ assert.equal(restored[0].eq[0],custom)
 await assert.rejects(a.verifiedRows(localCopy.docs,false))
 const report=await a.inspect041(original)
 assert.equal(report.trash,2);assert.equal(report.pdfs,2);assert.equal(report.notes,2);assert.equal(report.changes,1)
-assert.equal(report.version,'0.8.0')
+assert.equal(report.version,'0.9.0')
 await assert.rejects(a.inspect041(original.slice(0,-1)))
 const altered=new Uint8Array(await original.arrayBuffer());altered[altered.length-1]^=1
 await assert.rejects(a.inspect041(new Blob([altered])))
@@ -127,3 +127,5 @@ assert.equal(a.transition05(removed,second.hash,'restore',true)[0].meta.life,'Po
 assert.equal(a.transition05(removed,second.hash,'purge',true).length,0)
 console.log('PASS: SQLite profile selection, migration, links, roundtrip, dedup, revisions, trash, backup, rollback, corruption, purge queue, restore, integrity')
 })()
+
+require('./prueba-local.cjs')

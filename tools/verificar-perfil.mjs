@@ -22,4 +22,10 @@ try{
  check(same(d.flatMap(x=>x.eq.map(e=>JSON.stringify([x.hash,e]))).sort(),rows('SELECT hash,equipo FROM documento_equipo').map(r=>JSON.stringify([r.hash,r.equipo])).sort()),'vínculos')
  console.log(before?'Perfil 0.6.1 verificado':'Perfil SQLite activo')
  console.log('Averías',s.cases.length,'Favoritos',s.fav.length,'Notas',Object.keys(s.notes).length,'PDF registrados',d.length)
+ if(rows("SELECT 1 FROM sqlite_master WHERE type='table' AND name='instalacion90'").length){
+  const [inst]=rows('SELECT length(equipo) AS n FROM instalacion90 WHERE id=1')
+  check(inst?.n===32,'identificador')
+  check(!rows('SELECT 1 FROM cambios90 WHERE equipo != (SELECT equipo FROM instalacion90 WHERE id=1) LIMIT 1').length,'registro de actividad')
+  console.log('Actividad local | Cambios',rows('SELECT COUNT(*) AS n FROM cambios90')[0].n,'Borradores',rows('SELECT COUNT(*) AS n FROM conflictos90')[0].n)
+ }
 }finally{db.close()}

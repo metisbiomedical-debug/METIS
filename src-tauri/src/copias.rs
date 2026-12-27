@@ -1,3 +1,4 @@
+use std::io::SeekFrom;
 use std::{io::{Read, Seek, Write}, path::PathBuf, sync::Mutex};
 use sha2::{Digest, Sha256};
 use tauri::{Manager, State, ipc::{InvokeBody, Request}};
@@ -87,4 +88,43 @@ pub fn abrir_copias(app:tauri::AppHandle) -> Result<(),String> {
     let windows=std::env::var_os("SystemRoot").ok_or("No se encontró Windows")?;
     std::process::Command::new(PathBuf::from(windows).join("explorer.exe")).arg(dir).spawn().map_err(error)?;
     Ok(())
+}
+
+// El selector interno solo lee archivos .metis regulares de METIS-Copias.
+fn archivo_local(dir:&std::path::Path,nombre:&str)->Result<PathBuf,String>{
+    if nombre.len()>240 || !nombre.ends_with(".metis") || nombre.chars().any(|c|c.is_control()||matches!(c,'/'|'\\'|':')) {
+        return Err("Nombre no permitido".into());
+    }
+    let path=dir.join(nombre);
+    let meta=std::fs::symlink_metadata(&path).map_err(error)?;
+    if !meta.is_file() || path.canonicalize().map_err(error)?.parent()!=Some(dir){
+        return Err("Solo se admiten copias locales".into());
+    }
+    Ok(path)
+}
+
+#[tauri::command]
+pub fn listar_copias(app:tauri::AppHandle)->Result<Vec<(String,u64,u64)>,String>{
+    let dir=carpeta(&app)?.canonicalize().map_err(error)?;
+    let mut items=Vec::new();
+    for entry in std::fs::read_dir(&dir).map_err(error)?.flatten(){
+        let Ok(nombre)=entry.file_name().into_string() else {continue};
+        if archivo_local(&dir,&nombre).is_err(){continue;}
+        let Ok(meta)=entry.metadata() else {continue};
+        let fecha=meta.modified().ok().and_then(|t|t.duration_since(std::time::UNIX_EPOCH).ok()).map(|t|t.as_secs()).unwrap_or(0);
+        items.push((nombre,meta.len(),fecha));
+    }
+    items.sort_by_key(|v|std::cmp::Reverse(v.2));
+    Ok(items)
+}
+
+#[tauri::command]
+pub fn leer_copia_local(app:tauri::AppHandle,nombre:String,total:u64,offset:u64)->Result<tauri::ipc::Response,String>{
+    let dir=carpeta(&app)?.canonicalize().map_err(error)?;
+    let mut file=std::fs::File::open(archivo_local(&dir,&nombre)?).map_err(error)?;
+    if offset>=total||file.metadata().map_err(error)?.len()!=total{return Err("La copia ha cambiado. Vuelve a seleccionarla.".into());}
+    file.seek(SeekFrom::Start(offset)).map_err(error)?;
+    let mut bytes=vec![0u8;(total-offset).min(1048576) as usize];
+    file.read_exact(&mut bytes).map_err(error)?;
+    Ok(tauri::ipc::Response::new(bytes))
 }

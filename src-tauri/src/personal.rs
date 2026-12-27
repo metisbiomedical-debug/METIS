@@ -4,11 +4,11 @@ use std::path::PathBuf;
 type ResultSql<T> = Result<T, Box<dyn std::error::Error>>;
 
 #[tauri::command]
-pub fn perfil_sql(revision:String, anterior:String, datos:String, indice:Option<String>, perfil:String) -> Result<(String,String),String> {
-    guardar(&revision,&anterior,&datos,indice.as_deref(),&perfil).map_err(|e|e.to_string())
+pub fn perfil_sql(revision:String, anterior:String, datos:String, indice:Option<String>, perfil:String, cambios:String) -> Result<(String,String),String> {
+    guardar(&revision,&anterior,&datos,indice.as_deref(),&perfil,&cambios).map_err(|e|e.to_string())
 }
 
-fn guardar(rev:&str, prev:&str, data:&str, indice:Option<&str>, perfil:&str) -> ResultSql<(String,String)> {
+fn guardar(rev:&str, prev:&str, data:&str, indice:Option<&str>, perfil:&str, cambios:&str) -> ResultSql<(String,String)> {
     if rev.is_empty() {return Err("Revisión vacía".into());}
     let dir = PathBuf::from(std::env::var_os("LOCALAPPDATA").ok_or("Falta LOCALAPPDATA")?)
         .join("METIS-Biomedical").join("Desktop");
@@ -19,9 +19,18 @@ fn guardar(rev:&str, prev:&str, data:&str, indice:Option<&str>, perfil:&str) -> 
     let v:i64=tx.query_row("PRAGMA user_version",[],|r|r.get(0))?;
     if v==0 {tx.execute_batch(include_str!("schema.sql"))?;}
     else if v!=1 {return Err("Esquema personal incompatible".into());}
+    tx.execute_batch(include_str!("local.sql"))?;
     let current:Option<String>=tx.query_row("SELECT revision FROM control WHERE id=1",[],|r|r.get(0)).optional()?;
     if let Some(old)=current.as_deref(){
-        if old!=rev && old!=prev {return Err("Revisiones distintas. No se sobrescribió SQLite.".into());}
+        if old!=rev && old!=prev {
+            if cambios!="[]" {
+                tx.execute("INSERT OR IGNORE INTO conflictos90(propuesta,anterior,vigente,detalle) VALUES(?1,?2,?3,?4)",params![rev,prev,old,cambios])?;
+                tx.commit()?;
+                return Err("Otra ventana guardó antes. Reinicia y abre Mis datos > Actividad local para recuperar el borrador. Los PDF nuevos no se adjuntan.".into());
+            }
+            return Err("Otra ventana guardó antes. Se conserva SQLite. Reinicia METIS.".into());
+        }
+
     }
     tx.execute_batch(include_str!("docs.sql"))?;
     if let Some(idx)=indice {
@@ -63,6 +72,9 @@ fn guardar(rev:&str, prev:&str, data:&str, indice:Option<&str>, perfil:&str) -> 
         }
         tx.execute("INSERT OR REPLACE INTO perfil_local VALUES(1,?1,?2)",params![rev,perfil])?;
     }
+    if current.as_deref()!=Some(rev) && cambios!="[]" {
+        tx.execute(include_str!("eventos.sql"),params![rev,prev,cambios])?;
+    }
     tx.commit()?;
     // Solo se retiran ficheros que ya no están referenciados tras una sustitución o purga.
     let clean=db.transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -101,4 +113,32 @@ fn leer_respaldo() -> ResultSql<Option<String>> {
     if !has {return Err("Hay datos anteriores sin perfil completo. Conserva la base y la copia .metis.".into());}
     let raw:String=db.query_row("SELECT contenido FROM perfil_local WHERE id=1 AND revision=?1",[&rev],|r|r.get(0))?;
     Ok(Some(raw))
+}
+
+fn local90() -> ResultSql<Connection> {
+    let dir=PathBuf::from(std::env::var_os("LOCALAPPDATA").ok_or("Falta LOCALAPPDATA")?)
+        .join("METIS-Biomedical").join("Desktop");
+    let db=Connection::open_with_flags(dir.join("personal-v1.sqlite"),rusqlite::OpenFlags::SQLITE_OPEN_READ_WRITE)?;
+    db.busy_timeout(std::time::Duration::from_secs(5))?;
+    db.execute_batch("PRAGMA trusted_schema=OFF;")?;
+    Ok(db)
+}
+
+#[tauri::command]
+pub fn historial_local() -> Result<String,String> {
+    let db=local90().map_err(|e|e.to_string())?;
+    db.query_row(include_str!("historial.sql"),[],|row|row.get::<_,String>(0)).map_err(|e|e.to_string())
+}
+
+#[tauri::command]
+pub fn leer_conflicto(propuesta:String) -> Result<String,String> {
+    let db=local90().map_err(|e|e.to_string())?;
+    db.query_row("SELECT detalle FROM conflictos90 WHERE propuesta=?1",[propuesta],|row|row.get::<_,String>(0)).map_err(|e|e.to_string())
+}
+
+#[tauri::command]
+pub fn descartar_conflicto(propuesta:String) -> Result<(),String> {
+    let db=local90().map_err(|e|e.to_string())?;
+    db.execute("DELETE FROM conflictos90 WHERE propuesta=?1",[propuesta]).map_err(|e|e.to_string())?;
+    Ok(())
 }

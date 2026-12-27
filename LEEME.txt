@@ -1,18 +1,23 @@
-METIS Desktop 0.8.0 · Piloto Windows
-Desde develop limpia y etiquetada desktop-v0.7.1 con la corrección del visor y sin el parche opcional de zoom.
-Antes de actualizar, crea y comprueba una copia .metis. Guarda aparte el catálogo base.
-Cierra METIS, extrae el ZIP fuera del proyecto y ejecuta actualizar.mjs desde la raíz.
+METIS Desktop 0.9.0 · Piloto Windows · Solo local
+Requiere develop limpio y etiqueta desktop-v0.8.0. Conserva una copia .metis comprobada y el catálogo base aparte.
+Con METIS cerrado, extrae el paquete fuera del proyecto y ejecuta actualizar.mjs desde la raíz.
 npm.cmd install
 node tools/prueba-documentos.cjs
 npx.cmd tauri build --debug --no-bundle
 .\src-tauri\target\debug\metis-desktop.exe
 
-Catálogo > Añadir equipo. Los códigos LOC son permanentes. Mis cambios permite consultar altas y correcciones.
-Editar ficha conserva el código, el área y los vínculos. Restaurar original recupera los campos de la base.
-Compara posibles duplicados y archiva de forma reversible. No se fusionan historiales. El archivo afecta al grupo completo de variantes.
-El perfil de personal-v1.sqlite y la copia .metis incluyen las fichas personales. El catálogo base se conserva aparte.
-Restaurar una copia completa sustituye también el catálogo personal. No restaures copias nuevas en versiones antiguas.
-El visor por páginas admite rueda para zoom, arrastre y porcentaje para restablecer. El selector cambia a desplazamiento.
-Parte breve editable sin conexión. Comprueba los datos antes de copiar. No acredita aptitud clínica.
-Las copias no están cifradas. No incluyas datos privados ni credenciales.
+Mis datos > Actividad local. Cada instalación inicia un registro de cambios desde su primera apertura en esta versión.
+El identificador aleatorio reside en personal-v1.sqlite y se conserva al restaurar un .metis. No clones la base entre PC.
+Se registra una fila por entidad cambiada y guardado, con clave, revisión, revisión anterior, operación y hora UTC.
+Se siguen averías, notas, favoritos, catálogo personal, archivo, documentos, referencias y vínculos.
+Ni el tema ni las consultas generan actividad. Se muestran los últimos 50 movimientos. El histórico no se purga automáticamente.
+El registro no contiene los valores anteriores y no permite deshacer. No existe aún sincronización con Drive ni fusión automática.
+Ante una escritura rechazada por revisión obsoleta, el borrador conserva los campos propuestos en SQLite, sin los archivos PDF.
+No cubre fallos de disco, cambios en formularios no enviados ni ediciones posteriores al bloqueo de escritura.
+Cierra las ventanas de METIS. Vuelve a abrir una, consulta Actividad local y compara la propuesta con los datos actuales.
+Copia lo necesario, edita y comprueba la ficha antes de descartar el borrador. Los datos locales y las copias no están cifrados.
+El identificador, registro y borradores no se exportan al .metis. La restauración sustituye los datos y PDF personales.
+Comprobar copia lista METIS-Copias por fecha. Otra carpeta mantiene el selector habitual.
+Con la app cerrada ejecuta node tools/verificar-perfil.mjs para comprobar la base.
+El catálogo base se conserva aparte. No introduzcas datos de pacientes ni credenciales. La ficha no acredita aptitud clínica.
 PDF.js 5.6.205 (Mozilla, Apache-2.0, licencias en client/pdfjs).

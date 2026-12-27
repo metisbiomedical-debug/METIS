@@ -31,7 +31,7 @@ fn main() {
     tauri::Builder::default()
         .manage(documentos::Carga::default())
         .manage(copias::Proceso::default())
-        .invoke_handler(tauri::generate_handler![catalogo_local, personal::recuperar_perfil, personal::perfil_sql, documentos::iniciar_pdf, documentos::bloque_pdf, documentos::fin_pdf, documentos::cancelar_pdf, documentos::leer_pdf, documentos::revisar_pdf, copias::iniciar_copia, copias::bloque_copia, copias::finalizar_copia, copias::cancelar_copia, copias::abrir_copias])
+        .invoke_handler(tauri::generate_handler![catalogo_local, personal::recuperar_perfil, personal::perfil_sql, documentos::iniciar_pdf, documentos::bloque_pdf, documentos::fin_pdf, documentos::cancelar_pdf, documentos::leer_pdf, documentos::revisar_pdf, copias::iniciar_copia, copias::bloque_copia, copias::finalizar_copia, copias::cancelar_copia, copias::abrir_copias, copias::listar_copias, copias::leer_copia_local, personal::historial_local, personal::leer_conflicto, personal::descartar_conflicto])
         .run(tauri::generate_context!())
         .expect("Error al iniciar METIS Desktop");
 }
