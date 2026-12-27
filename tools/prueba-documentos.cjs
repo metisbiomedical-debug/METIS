@@ -17,7 +17,7 @@ function commit(indice){
 }
 const files=new Map()
 let buf=[],key='',result='',all=[],size=0,mode='ok',saved=false
-const a={documentsLocal:[],document:{createElement:()=>({remove(){},showModal(){}}),body:{append(){}}},vaultInfo:{id:'sample',backup:1,changed:5},readVault(){},checkRevision74(){},st:{cases:[],notes:{TEST:'prueba'},fav:['TEST'],recent:[],dark:false,cards:false,order:0},orderNames:['a'],docReady:true,localOK:true,structuredClone,crypto,Blob,db:new Map([['TEST',{}],['TEST2',{}]]),docTypes:['test'],docStates:['test'],getMeta61:v=>v,writeVault(){saved=true},render(){},pop(t,s){result=t+' '+s},esc:String,bytes:String,fmt:String,window:{__TAURI__:{core:{async invoke(k,v){
+const a={documentsLocal:[],document:{createElement:()=>({remove(){},showModal(){}}),body:{append(){}}},vaultInfo:{id:'sample',backup:1,changed:5},readVault(){},checkRevision74(){},st:{docStars:['a'.repeat(64)],cases:[],notes:{TEST:'prueba'},fav:['TEST'],recent:[],dark:false,cards:false,order:0},orderNames:['a'],docReady:true,localOK:true,structuredClone,crypto,Blob,db:new Map([['TEST',{}],['TEST2',{}]]),docTypes:['test'],docStates:['test'],getMeta61:v=>v,writeVault(){saved=true},render(){},pop(t,s){result=t+' '+s},esc:String,bytes:String,fmt:String,window:{__TAURI__:{core:{async invoke(k,v){
  switch(k){
  case 'iniciar_pdf':key=v.hash;buf=[];return !files.has(v.hash)
  case 'bloque_pdf':buf.push(Buffer.from(v));return
@@ -56,13 +56,13 @@ await a.backup();assert(result.includes('Abrir carpeta'),result)
 const original=new Blob(all),before=JSON.stringify(a.rawDocs())
 const report=await a.inspect041(original)
 assert.equal(report.trash,2);assert.equal(report.pdfs,2);assert.equal(report.notes,1)
-assert.equal(report.version,'0.5.0')
+assert.equal(report.version,'0.6.0')
 await assert.rejects(a.inspect041(original.slice(0,-1)))
 const altered=new Uint8Array(await original.arrayBuffer());altered[altered.length-1]^=1
 await assert.rejects(a.inspect041(new Blob([altered])))
 assert.equal(JSON.stringify(a.rawDocs()),before)
 let parsed=await a.unpack(new Blob(all)),checked=await a.verifiedRows(parsed.docs,false)
-assert.equal(checked.length,2);assert.equal(checked[0].deletedAt,123)
+assert.equal(a.validateState({...parsed.state,version:'0.4',catalogo:'1.1'}).docStars.length,1);assert.equal(checked.length,2);assert.equal(checked[0].deletedAt,123)
 await save(both);assert(!a.rawDocs()[1].deletedAt)
 mode='io';saved=false;await a.backup();assert(!saved);mode='ok'
 files.get(hash)[100]++;await assert.rejects(a.read04(row));await a.backup();assert(!saved);files.get(hash)[100]--

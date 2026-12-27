@@ -1,5 +1,5 @@
-METIS Desktop 0.5.0 · Piloto Windows x64 · 22/12/2026
-Requiere develop limpio en desktop-v0.4.1. Cierra METIS antes de actualizar.
+METIS Desktop 0.6.0 · Piloto Windows x64 · 22/12/2026
+Requiere develop limpio en desktop-v0.5.0. Cierra METIS antes de actualizar.
 Extrae el ZIP fuera del repositorio. En la raíz del proyecto ejecuta node con la ruta
 al actualizar.mjs extraído. Si confirma el cambio, ejecuta cada paso por separado
 npm.cmd install
@@ -11,12 +11,10 @@ El tercer comando es opcional. Crea un acceso directo en el escritorio del usuar
 al ejecutable debug del proyecto. Si mueves o borras el ejecutable dejará de funcionar.
 No instala servicios ni modifica el inicio de Windows. No sube archivos ni crea commits.
 
-Conserva la copia de la 0.4.1. Revisa los cambios con PDF de prueba.
-Cada revisión mantiene sus modelos y límites de serie y firmware como texto.
-La vigencia se elige manualmente y es independiente de la verificación documental.
-Hay una edición vigente por historial como máximo. Al restaurar una edición vigente,
-su vigencia queda por determinar. Retirar afecta a todas sus vinculaciones.
-El historial completo solo se puede borrar cuando está entero en la papelera.
-Las copias de 0.5.0 deben abrirse en esta versión o en otra compatible posterior.
-No alternes ejecutables anteriores sobre el mismo perfil.
-Sin sincronización. Copias locales sin cifrado. Usa documentación autorizada.
+Conserva la copia completa 0.5.0 y el catálogo aparte.
+Manuales permite explorar por tipo, fabricante o tabla. Se muestran equipos con PDF.
+La búsqueda general abarca los metadatos de todas las revisiones activas.
+Los filtros de serie y firmware son textuales. Verifica la compatibilidad en el manual.
+Pulsa el título para abrir la ficha y gestionar el historial. Los favoritos documentales
+se guardan en el perfil local y su copia. Últimos consultados se limita a la sesión.
+Sin sincronización. No borres datos de WebView2. Mantén las copias en privado.

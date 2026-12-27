@@ -13,7 +13,7 @@ if(a.getAttribute('href')?.startsWith('#pdf-')){
   const link=document.createElement('a');link.download=a.download;link.href=url;link.click()
   setTimeout(()=>URL.revokeObjectURL(url),60000);return
  }
-event.preventDefault();const box=document.createElement('dialog');box.className='pdf021';
+library06.seen(d.hash);event.preventDefault();const box=document.createElement('dialog');box.className='pdf021';
 box.setAttribute('aria-label','Visor de PDF');
 const toolbar=document.createElement('div');toolbar.className='controls021';
 const back=document.createElement('button');back.type='button';back.textContent='← Volver a METIS';
@@ -33,8 +33,8 @@ let scope=0;let st={archive:{},links:[],fav:[],cases:[],notes:{},dark:false,card
 
 function msg(t){$('toast').textContent=t;clearTimeout(timer);timer=setTimeout(()=>$('toast').textContent='',3500)}
 function menu(){document.body.classList.toggle('open')}
-function theme(change=true){if(change)st.dark=!st.dark;document.body.classList.toggle('dark',st.dark);$('theme').innerHTML=ico(st.dark?'Sun':'Moon');if(change)save(false)}
-const sections=['Catálogo','Favoritos','Documentación','Averías','Revisión','Mis datos','Inicio'],symbols=['Library','Star','Files','Wrench','ClipboardCheck','Database','House']
+function theme(change=true){if(change)st.dark=!st.dark;document.body.classList.toggle('dark',st.dark);$('theme').innerHTML=ico(st.dark?'Sun':'Moon');if(change){save(false);if(section===2)render()}}
+const sections=['Catálogo','Favoritos','Biblioteca documental','Averías','Revisión','Mis datos','Inicio'],symbols=['Library','Star','Files','Wrench','ClipboardCheck','Database','House']
 const rootId=new Map(Object.entries(sets).flatMap(([k,arr])=>arr.map(i=>[i,k])))
 const rootOf=i=>rootId.get(i)||i, members=i=>sets[rootOf(i)]||[i], primary=data.filter(x=>rootOf(x.id)===x.id)
 const baseName=x=>window.catalog02.modelNames[rootOf(x.id)]||(db.get(rootOf(x.id)).displayModel||db.get(rootOf(x.id)).modelo)
@@ -146,10 +146,10 @@ async function apply72(){
  }catch{updateText72='No se pudo actualizar. Comprueba tu conexión.';updateNotice72()}
 }
 
-function go(i,keep=false){bin72=false;bin77=false;clearCols();
+function go(i,keep=false){if(i===2)library06.reset();bin72=false;bin77=false;clearCols();
 reasonFilter="";scope=i===0?0:6;section=i;page=0;filters={};if(!keep)q.value=''
-$('hero').classList.toggle('inner',i!==6);$('title').textContent=['Catálogo de equipos','Favoritos','Documentación','Averías','Revisión del catálogo','Mis datos','METIS Desktop'][i]
-$('search').style.display=i===5?'none':'flex';q.placeholder=i===3?'Buscar avería, modelo o síntoma…':i===2?'Buscar manual o referencia…':i===6?'Buscar equipo, marca o avería…':'Buscar modelo, tipo, marca o código…'
+$('hero').classList.toggle('inner',i!==6);$('title').textContent=['Catálogo de equipos','Favoritos','Biblioteca documental','Averías','Revisión del catálogo','Mis datos','METIS Desktop'][i]
+$('search').style.display=i===5?'none':'flex';q.placeholder=i===3?'Buscar avería, modelo o síntoma…':i===2?'Buscar equipo, marca, manual o referencia…':i===6?'Buscar equipo, marca o avería…':'Buscar modelo, tipo, marca o código…'
 $('nav').innerHTML=[6,0,2,3,1].map(j=>'<button class="'+(j===i?'active':'')+'" onclick="go('+j+')">'+ico(symbols[j])+(j===2?'Manuales':sections[j])+'</button>').join('')
 prepare();render();window.scrollTo(0,0)}
 function resetPage(){page=0;render()}
@@ -212,7 +212,7 @@ cols.hidden=true
 $('tools').innerHTML=''
 if(section===6&&!q.value.trim()){$('results').innerHTML=home();return}
 let html='',empty='<div class="empty">No hay coincidencias. Prueba otra búsqueda.</div>'
-if(section===2)html=libraryView()
+if(section===2)return library06.show()
 else if(section===3)html=incidents72()
 else if(section===5)html=dashboard()
 else{
@@ -425,17 +425,15 @@ async function move77(hash,action,whole=false){
  const info={...vaultInfo,changed:Date.now()}
  document.body.inert=true
  try{
-  await writeVault(st,info,transition05(items,hash,action,whole),true)
+  const updated=transition05(items,hash,action,whole)
+  const keep=new Set(updated.map(x=>x.hash))
+  const next={...st,docStars:(st.docStars||[]).filter(h=>keep.has(h))}
+  await writeVault(next,info,updated,true)
+  st=next
   vaultInfo=info;await loadDocs();if(modal.open)modal.close();render()
   msg(purge?'Documento eliminado de la biblioteca':action==='restore'?'Documento restaurado':'Documento en papelera')
  }catch(e){alert('No se pudo completar la operación. '+e.message)}
  finally{document.body.inert=false}
-}
-function libraryView(){
-let list=documentsLocal.filter(d=>!!d.deletedAt===bin77&&(!lifeFilter05||lifeOf05(d)===lifeFilter05)&&(!docFilter||docFilter===d.status)&&(!q.value.trim()||matches(norm([d.title,meta61(d),d.ref,d.scope,d.type,...d.eq.map(eqName)]),q.value)))
-list.sort(sort05)
-let [visible,bar]=slice75(list)
-return `<div class="line bar"><button class="primary" onclick="editDoc()">Añadir PDF</button><button onclick="go(5)">Copias y almacenamiento</button></div><div class="line bar tabs72"><button class="${!bin77?'primary':''}" onclick="switch77(false)">Biblioteca</button><button class="${bin77?'primary':''}" onclick="switch77(true)">Papelera · ${documentsLocal.filter(d=>d.deletedAt).length} PDF</button></div>${bin77?'<p>La papelera conserva las revisiones retiradas y se incluye en las copias de seguridad. No hay borrado automático.</p>':pilot76()}${docError?'<p class="docError">'+esc(docError)+'</p>':''}<div class="line bar"><select aria-label="Estado documental" onchange="docFilter=this.value;resetPage()"><option value="">Todos los estados</option>${docStates.map(v=>`<option ${v===docFilter?'selected':''}>${v}</option>`).join('')}</select><select aria-label="Vigencia" onchange="lifeFilter05=this.value;resetPage()"><option value="">Todas las revisiones</option>${life05.map(v=>`<option ${v===lifeFilter05?'selected':''}>${v}</option>`).join('')}</select><small>${list.length} resultados · ${documentsLocal.length} PDF ${documentsLocal.length===1?'personal':'personales'} guardados</small></div>${visible.map(d=>docCard(d)).join('')||(bin77?'<p>Sin documentos en esta vista de la papelera.</p>':'<p>Sin PDF personales en esta vista.</p>')}${bar}`
 }
 function transactionDocs(items){
 return new Promise((ok,fail)=>{
@@ -691,9 +689,11 @@ if(!hash&&duplicate){
 }
 let series=d.series||key,revision=revisionOf?next05(documentsLocal,series):d.revision||1
 let info={...vaultInfo,changed:Date.now()}
-const edits=changes05(rawDocs(),{...(hash&&d.peak?{peak:d.peak}:{}),meta:readMeta61(),hash:key,file,size:hash?d.size:file.size,title,ref,scope,type,status,eq,series,revision,updated:Date.now()});if(!edits)return;await writeVault(st,info,edits);vaultInfo=info;await loadDocs();render()
+const edits=changes05(rawDocs(),{...(hash&&d.peak?{peak:d.peak}:{}),meta:readMeta61(),hash:key,file,size:hash?d.size:file.size,title,ref,scope,type,status,eq,series,revision,updated:Date.now()});if(!edits)return
+const next=revisionOf&&documentsLocal.some(x=>x.series===series&&st.docStars?.includes(x.hash))?{...st,docStars:[...new Set([...st.docStars,key])]}:st
+await writeVault(next,info,edits);st=next;vaultInfo=info;await loadDocs();render()
 if(form.isConnected){if(from)detail(from,1);else modal.close()}
-bin77=false;render();msg('Documento guardado')
+bin77=false;if(section===2){library06.reset();q.value=''}render();msg('Documento guardado')
 }catch(err){alert('No se pudo guardar. Comprueba el PDF y el espacio disponible. '+err.message)}finally{btn.disabled=false}
 }
 }
@@ -770,7 +770,7 @@ function writeVault(state,info,rows=null,replace=false){
 }
 function readVault(){return new Promise((ok,fail)=>{let r=docDB.transaction('profile').objectStore('profile').get('main');r.onsuccess=()=>ok(r.result);r.onerror=()=>fail(r.error)})}
 function storageLine(){
-$('storage').textContent=blocked03?'SQLite pendiente · Reinicia METIS':pending03?'Guardando cambios…':localOK?'METIS Desktop 0.5.0 · SQLite verificado · Datos locales':'Error de guardado · Conserva una copia'
+$('storage').textContent=blocked03?'SQLite pendiente · Reinicia METIS':pending03?'Guardando cambios…':localOK?'METIS Desktop 0.6.0 · SQLite verificado · Datos locales':'Error de guardado · Conserva una copia'
 }
 function save(change=true){
 if(!vaultReady)return
@@ -945,8 +945,8 @@ async function sync74(force){
 }
 function dashboard(){
 
-return `<div class="vault">${docError?'<p class="notice">'+esc(docError)+'</p>':''}<div class="vaultHero"><small>METIS Desktop · v0.5.0</small><h2>Tu biblioteca personal</h2><p>${caseList72().length} ${caseList72().length===1?'avería':'averías'} · ${caseList72(true).length} en papelera · ${st.fav.length} ${st.fav.length===1?'favorito':'favoritos'} · ${Object.keys(st.notes).length} ${Object.keys(st.notes).length===1?'nota':'notas'} · ${documentsLocal.length} PDF ${documentsLocal.length===1?'personal':'personales'}</p><div class="line"><button onclick="backup()">Crear copia completa</button><button onclick="preview041()">Comprobar copia</button><button onclick="restore()">Restaurar copia</button></div></div>
-<div class="card"><h3>METIS Desktop · 0.5.0</h3><p>SQLite local · ${data.length} registros de catálogo</p><p>${st.cases.length} ${st.cases.length===1?'avería':'averías'} (incluida la papelera) · ${st.fav.length} ${st.fav.length===1?'favorito':'favoritos'} · ${Object.keys(st.notes).length} ${Object.keys(st.notes).length===1?'nota':'notas'}</p><p>El perfil y las fichas documentales se registran en SQLite. IndexedDB conserva datos de compatibilidad. Sin sincronización.</p></div><div class="vaultCols"><div class="card"><h3>Copia de seguridad</h3><p>${vaultInfo.receipt031?'Última copia verificada al guardar':'Última copia registrada'}<br><b>${stamp(vaultInfo.backup)}</b></p><p>${vaultInfo.changed>vaultInfo.backup?'Hay cambios pendientes de copia.':vaultInfo.backup?'Sin cambios de contenido pendientes.':'Aún no has generado una copia.'}</p>${vaultInfo.receipt031?'<p style="overflow-wrap:anywhere">'+esc(vaultInfo.receipt031.name)+' · '+esc(bytes(vaultInfo.receipt031.size))+'<br>'+esc(vaultInfo.receipt031.folder)+'</p>':''}<p><button onclick="abrirCopias031()">Abrir carpeta de copias</button></p><small>El archivo .metis contiene tus datos, preferencias, vínculos y todas las revisiones de tus PDF. El catálogo se conserva aparte. Guarda el archivo en privado porque está sin cifrar. Puedes comprobarlo sin modificar tu biblioteca.</small></div>
+return `<div class="vault">${docError?'<p class="notice">'+esc(docError)+'</p>':''}<div class="vaultHero"><small>METIS Desktop · v0.6.0</small><h2>Tu biblioteca personal</h2><p>${caseList72().length} ${caseList72().length===1?'avería':'averías'} · ${caseList72(true).length} en papelera · ${st.fav.length} ${st.fav.length===1?'favorito':'favoritos'} · ${Object.keys(st.notes).length} ${Object.keys(st.notes).length===1?'nota':'notas'} · ${documentsLocal.length} PDF ${documentsLocal.length===1?'personal':'personales'}</p><div class="line"><button onclick="backup()">Crear copia completa</button><button onclick="preview041()">Comprobar copia</button><button onclick="restore()">Restaurar copia</button></div></div>
+<div class="card"><h3>METIS Desktop · 0.6.0</h3><p>SQLite local · ${data.length} registros de catálogo</p><p>${st.cases.length} ${st.cases.length===1?'avería':'averías'} (incluida la papelera) · ${st.fav.length} ${st.fav.length===1?'favorito':'favoritos'} · ${Object.keys(st.notes).length} ${Object.keys(st.notes).length===1?'nota':'notas'}</p><p>El perfil y las fichas documentales se registran en SQLite. IndexedDB conserva datos de compatibilidad. Sin sincronización.</p></div><div class="vaultCols"><div class="card"><h3>Copia de seguridad</h3><p>${vaultInfo.receipt031?'Última copia verificada al guardar':'Última copia registrada'}<br><b>${stamp(vaultInfo.backup)}</b></p><p>${vaultInfo.changed>vaultInfo.backup?'Hay cambios pendientes de copia.':vaultInfo.backup?'Sin cambios de contenido pendientes.':'Aún no has generado una copia.'}</p>${vaultInfo.receipt031?'<p style="overflow-wrap:anywhere">'+esc(vaultInfo.receipt031.name)+' · '+esc(bytes(vaultInfo.receipt031.size))+'<br>'+esc(vaultInfo.receipt031.folder)+'</p>':''}<p><button onclick="abrirCopias031()">Abrir carpeta de copias</button></p><small>El archivo .metis contiene tus datos, preferencias, vínculos y todas las revisiones de tus PDF. El catálogo se conserva aparte. Guarda el archivo en privado porque está sin cifrar. Puedes comprobarlo sin modificar tu biblioteca.</small></div>
 <div class="card"><h3>Documentos en este PC</h3>
 <p>Biblioteca · <b>${bytes(documentsLocal.filter(d=>!d.deletedAt).reduce((n,d)=>n+d.size,0))}</b></p>
 <p>Papelera · <b>${bytes(documentsLocal.filter(d=>d.deletedAt).reduce((n,d)=>n+d.size,0))}</b></p>
@@ -977,7 +977,7 @@ async function backup(){
   if(!docReady||!localOK||blocked03)throw Error('Revisa el almacenamiento antes de crear una copia completa.')
   checkRevision74(await readVault())
   const time=Date.now(),rows=rawDocs(),snapshot=structuredClone(st)
-  const manifest={format:'METIS',schema:1,version:'0.5.0',catalogo:'1.1',created:time,info:{id:vaultInfo.id,backup:time,changed:vaultInfo.changed},state:snapshot,docs:check04(rows)}
+  const manifest={format:'METIS',schema:1,version:'0.6.0',catalogo:'1.1',created:time,info:{id:vaultInfo.id,backup:time,changed:vaultInfo.changed},state:snapshot,docs:check04(rows)}
   validateState({...snapshot,version:'0.4',catalogo:'1.1'})
   const json=new Blob([JSON.stringify(manifest)])
   const head='METIS061'+String(json.size).padStart(12,'0')+await digest(json)
@@ -1112,7 +1112,9 @@ let {archive,links,fav,cases,notes,dark,cards,order,recent,refs}=a
 need(a.lastCase===undefined||Number.isSafeInteger(a.lastCase)&&a.lastCase>=0)
 let t=a.tecInfo
 if(t)need(docTypes.includes(t.type)&&docStates.includes(t.status)&&[t.title,t.scope,t.ref].every(v=>typeof v==='string'))
-return {archive,links,fav,cases,notes,dark,cards,order,recent,refs,lastCase:a.lastCase||0,tecInfo:t?{title:t.title,ref:t.ref,scope:t.scope,type:t.type,status:t.status,meta:getMeta61(t.meta)}:null}
+const docStars=a.docStars??[]
+need(Array.isArray(docStars)&&docStars.every(h=>typeof h==='string'&&/^[a-f0-9]{64}$/.test(h)))
+return {docStars,archive,links,fav,cases,notes,dark,cards,order,recent,refs,lastCase:a.lastCase||0,tecInfo:t?{title:t.title,ref:t.ref,scope:t.scope,type:t.type,status:t.status,meta:getMeta61(t.meta)}:null}
 }
 
 function draw(){
@@ -1126,11 +1128,11 @@ const bell=(a,w)=>Math.exp(-(((x-a)/w)**2))
 const y=321+8*Math.sin(x/110)+t*(19+22*bell(265,85)+30*bell(965,100))-54*bell(265,78)+48*bell(515+t*8,23)-265*bell(580+t*11,34)+145*bell(651+t*8,31)-101*bell(965,121)
 ctx.lineTo(x,y)}
 ctx.stroke()}}
-draw();$('glass').innerHTML=ico('Search',21);$('newcase').innerHTML=ico('Plus')+'Nueva avería';q.oninput=resetPage;document.body.inert=true;initDocs().then(()=>{vaultReady=true;document.body.inert=false;theme(false);storageLine();go(6)}).catch(()=>{
+draw();$('glass').innerHTML=ico('Search',21);$('newcase').innerHTML=ico('Plus')+'Nueva avería';q.oninput=()=>section===2?library06.search():resetPage();document.body.inert=true;initDocs().then(()=>{vaultReady=true;document.body.inert=false;theme(false);storageLine();go(6)}).catch(()=>{
  document.body.inert=false
  const main=document.createElement('main'),h=document.createElement('h2'),p=document.createElement('p')
  h.textContent='METIS Desktop · Revisión local necesaria'
  p.textContent=docError+' Cierra las demás ventanas y reinicia. Si persiste, conserva los archivos y comunica el error.'
  main.append(h,p);document.body.replaceChildren(main)
 })
-document.addEventListener('keydown',e=>{if(e.key==='/'&&!modal.open&&!document.activeElement.matches("input,textarea,select")&&section!==5){e.preventDefault();q.focus()}})
+document.addEventListener('keydown',e=>{if(e.key==='/'&&!modal.open&&!e.composedPath()[0].matches("input,textarea,select")&&section!==5){e.preventDefault();q.focus()}})
