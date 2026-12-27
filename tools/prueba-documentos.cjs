@@ -1,7 +1,7 @@
 const vm=require('vm'),fs=require('fs'),assert=require('assert/strict'),{DatabaseSync}=require('node:sqlite')
 const src=fs.readFileSync('client/app.js','utf8')
 function part(a,b){let start=src.indexOf(a);assert(start>=0);let stop=src.indexOf(b,start);assert(stop>start);return src.slice(start,stop)}
-const js=part('function need(test)','function restore()')+part('function validateState','function draw()')+part('async function fingerprint','function editDoc(')+part('function cleanCases74','async function additions74')+part('let index04=','async function initDocs')+part('const rawDocs=','function writeVault(')
+const js=part('function need(test)','function restore()')+part('function validateState','function draw()')+part('async function fingerprint','function editDoc(')+part('function cleanCases74','function dashboard')+part('let index04=','async function readVault')+part('function choose062','async function initDocs')+part('const rawDocs=','function writeVault(')
 const sql=new DatabaseSync(':memory:'),read=p=>fs.readFileSync('src-tauri/src/'+p,'utf8')
 sql.exec('PRAGMA trusted_schema=OFF; PRAGMA foreign_keys=ON;'+read('schema.sql')+read('docs.sql'))
 function commit(indice){
@@ -40,6 +40,13 @@ async function save(rows,replace=false){
 }
 ;(async()=>{
 assert.throws(()=>a.validateState({...a.st,version:'0.4',catalogo:'1.1',fav:['TEST','TEST']}),/duplicada/)
+const profile={revision:'A',docs04:[]},pending={revision:'B',previous03:'A',docs04:[]}
+assert.equal(a.choose062(profile,null),profile)
+assert.equal(a.choose062(profile,{...profile}),profile)
+assert.equal(a.choose062(profile,pending),pending)
+assert.throws(()=>a.choose062(profile,{...pending,previous03:'C'}))
+assert.throws(()=>a.choose062(profile,{...profile,info:{}}))
+assert.throws(()=>a.choose062(null,profile))
 let file=new Blob(['%PDF-1.6\n','z'.repeat(1400000)]),hash=await a.fingerprint(file)
 let doc={file,hash,series:hash,revision:1,eq:['TEST','TEST2'],status:'test',type:'test',scope:'',title:'Prueba «ñ» Ó \n',ref:''}
 await save([])
@@ -57,7 +64,7 @@ await a.backup();assert(result.includes('Abrir carpeta'),result)
 const original=new Blob(all),before=JSON.stringify(a.rawDocs())
 const report=await a.inspect041(original)
 assert.equal(report.trash,2);assert.equal(report.pdfs,2);assert.equal(report.notes,1)
-assert.equal(report.version,'0.6.1')
+assert.equal(report.version,'0.6.2')
 await assert.rejects(a.inspect041(original.slice(0,-1)))
 const altered=new Uint8Array(await original.arrayBuffer());altered[altered.length-1]^=1
 await assert.rejects(a.inspect041(new Blob([altered])))
@@ -92,5 +99,5 @@ const removed=a.transition05(changed,second.hash,'trash',true)
 assert(removed.every(x=>x.deletedAt))
 assert.equal(a.transition05(removed,second.hash,'restore',true)[0].meta.life,'Por determinar')
 assert.equal(a.transition05(removed,second.hash,'purge',true).length,0)
-console.log('PASS: migration, links, roundtrip, dedup, revisions, trash, backup, rollback, corruption, purge queue, restore, integrity')
+console.log('PASS: SQLite profile selection, migration, links, roundtrip, dedup, revisions, trash, backup, rollback, corruption, purge queue, restore, integrity')
 })()

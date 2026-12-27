@@ -1,30 +1,24 @@
-METIS Desktop 0.6.1 · Piloto de Windows
-Requiere develop limpio y etiqueta desktop-v0.6.0. Conserva tu copia verificada de la 0.6.0.
-Cierra METIS. Extrae el ZIP fuera del proyecto y ejecuta actualizar.mjs desde la raíz con Node.
-La actualización comprueba el catálogo instalado y guarda un respaldo local independiente.
-Después ejecuta por separado
+METIS Desktop 0.6.2 · Piloto Windows
+Requiere la rama develop limpia y la etiqueta desktop-v0.6.1.
+Conserva una copia .metis verificada en la 0.6.1 y el catálogo aparte.
+Cierra METIS. Extrae el ZIP fuera del proyecto. Ejecuta actualizar.mjs desde la raíz.
+El actualizador verifica el perfil sin modificarlo. No se distribuyen datos en este paquete.
 npm.cmd install
 node tools/prueba-documentos.cjs
 npx.cmd tauri build --debug --no-bundle
 .\src-tauri\target\debug\metis-desktop.exe
 
-Después del primer arranque correcto, perfil_local de personal-v1.sqlite conserva una instantánea
-del perfil, incluidas las preferencias, vínculos e índice de PDF. Si falta el registro de IndexedDB,
-se intenta reconstruir desde SQLite al iniciar. Se requiere que IndexedDB pueda abrirse y escribirse.
-Si hay conflictos entre revisiones, conserva los datos y revisa el error antes de continuar.
-No borres datos de WebView2 para probar la recuperación. No alternes versiones.
-Los PDF físicos siguen en Documentos. Realiza y comprueba una copia .metis de la 0.6.1.
-La copia .metis incluye perfil y documentos. El catálogo se conserva aparte.
-
-Respaldo del catálogo sin datos personales del perfil
-%LOCALAPPDATA%\METIS-Biomedical\Respaldo\METIS-Catalogo-v1.1.json.gz
-Conserva una copia privada y autorizada de ambos archivos en un dispositivo independiente.
-El respaldo en el mismo disco no cubre un fallo del disco. No subas los archivos a Git.
-Desde el proyecto con METIS cerrado
-node tools/catalogo.mjs verificar
-node tools/catalogo.mjs respaldar
-Solo si falta el catálogo, con el respaldo verificado en la ruta indicada
-node tools/catalogo.mjs restaurar
-Se puede indicar la ruta del respaldo como segundo argumento de restaurar.
-No se reemplaza una base existente. Se comprueba la huella exacta del catálogo v1.1.
-Otra edición requiere registrar y validar su contenido y compatibilidad por separado.
+Usa una sola instancia en la primera apertura. Si hay una revisión pendiente de la
+0.6.1, METIS comprueba los PDF y pide confirmación. Si no reconoces el cambio,
+cancela y conserva los archivos. Un conflicto impide la migración.
+Después de migrar, el perfil completo se lee y guarda en personal-v1.sqlite.
+Los PDF siguen separados en Documentos. La copia antigua de IndexedDB queda intacta
+y puede contener datos antiguos, incluidos PDF retirados después de la migración.
+No vuelvas a abrir ejecutables anteriores ni borres archivos de datos.
+La aplicación sigue siendo local, sin sincronización con Drive.
+Al cerrar tras la primera apertura ejecuta
+node tools/verificar-perfil.mjs
+Debe mostrar Perfil SQLite activo. Comprueba los documentos desde la app.
+Verifica la persistencia tras reiniciar. Crea y comprueba una copia .metis nueva.
+El catálogo se conserva aparte. Las copias locales no están cifradas.
+Para comprobar el catálogo ejecuta node tools/catalogo.mjs verificar.

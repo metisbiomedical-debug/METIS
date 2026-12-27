@@ -110,42 +110,6 @@ function incidents72(){
  let content=visible.map(c=>`<section class="card inc72"><small>${esc(c.id+' · '+c.date+' · '+c.state)}</small><h3>${esc(eqName(c.eq))}</h3><p>${esc(c.sym)}</p>${bin72?`<p class="sub">En la papelera desde ${stamp(c.deletedAt)}</p><div class="line"><button class="primary" onclick="move72('${c.id}',true)">Restaurar avería</button><button class="trash72" onclick="purge73('${c.id}')">Eliminar definitivamente</button></div>`:`<div class="line"><button onclick="formCase('${c.eq}','${c.id}')">Ver y editar</button><button class="trash72" onclick="move72('${c.id}')">Mover a la papelera</button></div>`}</section>`).join('')+bar
  return `<div class="line bar tabs72"><button class="${!bin72?'primary':''}" aria-pressed="${!bin72}" onclick="caseTab72(false)">Historial · ${caseList72().length}</button><button class="${bin72?'primary':''}" aria-pressed="${bin72}" onclick="caseTab72(true)">Papelera · ${caseList72(true).length}</button></div>${bin72?'<p class="sub">Puedes restaurar cada avería o eliminarla definitivamente. No hay borrado automático. La papelera se incluye en las copias y se sincroniza si has activado esa opción.</p>':''}${content||`<div class="empty">${q.value?'Sin coincidencias para esta búsqueda.':bin72?'La papelera está vacía.':'Aún no hay averías registradas.<p><button onclick="formCase()">Registrar la primera avería</button></p>'}</div>`}`
 }
-const current72='0.7.7'
-let latest72='',checking72=false,updateText72=''
-function updatePanel72(){
- return `<section class="card update72"><div class="line"><strong>Actualizaciones · v${current72}</strong><button onclick="check72()">Buscar actualizaciones</button></div><p role="status" id="status72">${esc(updateText72)}</p><details><summary>Historial de novedades</summary><p><b>0.7.7</b> · Efficia CM12, vinculación múltiple, papelera documental y retirada de la ficha de prueba.</p><p><b>0.7.6</b> · Manuales del fabricante con fichas precargadas.</p><p><b>0.7.5</b> · Historial y documentos en páginas de 20, apertura de PDF bajo demanda y validación de revisiones optimizada.</p><p><b>0.7.4</b> · Restauración con pausa, protección entre ventanas, PDF pendientes y combinación de altas independientes.</p><p><b>0.7.3</b> · Eliminación definitiva individual desde la papelera con confirmación y conservación de la numeración.</p><p><b>0.7.2</b> · Papelera recuperable, nombre estable de METIS y comprobación de actualizaciones.</p><p><b>0.7.1</b> · Corrección de la instalación en el sitio privado.</p><p><b>0.7.0</b> · Instalación, caché local y sincronización privada opcional.</p></details></section>`
-}
-function updateNotice72(){
- if($('status72'))$('status72').textContent=updateText72
- let node=$('notice72')
- node.hidden=!latest72
- if(latest72)$('release72').textContent='METIS v'+latest72+' disponible'
-}
-async function check72(silent=false){
- if(checking72)return
- checking72=true
- if(!silent){updateText72='Comprobando…';updateNotice72()}
- try{
- throw Error('Conexión desactivada en Desktop');let r=await fetch('/version.json',{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(12000)})
- if(!r.ok)throw Error()
- let {version}=await r.json()
- if(!/^\d+\.\d+\.\d+$/.test(version))throw Error()
- let compare=version.split('.').map((v,i)=>Number(v)-Number(current72.split('.')[i])).find(x=>x!==0)
- latest72=compare>0?version:''
- updateText72=latest72?'Hay una actualización disponible. Guarda los formularios antes de recargar.':'METIS está al día.'
- if(navigator.serviceWorker)navigator.serviceWorker.getRegistration().then(r=>r?.update()).catch(()=>{})
- }catch{if(!silent)updateText72='No se pudo comprobar la versión. Revisa la conexión y la sesión.'}
- finally{checking72=false;updateNotice72()}
-}
-async function apply72(){
- if(!confirm('Se recargará METIS. Confirma que has guardado tus cambios antes de continuar.'))return
- try{
- const reg=await navigator.serviceWorker?.getRegistration()
- if(reg){await reg.update();reg.waiting?.postMessage('activate-metis')}
- location.reload()
- }catch{updateText72='No se pudo actualizar. Comprueba tu conexión.';updateNotice72()}
-}
-
 function go(i,keep=false){if(i===2)library06.reset();bin72=false;bin77=false;clearCols();
 reasonFilter="";scope=i===0?0:6;section=i;page=0;filters={};if(!keep)q.value=''
 $('hero').classList.toggle('inner',i!==6);$('title').textContent=['Catálogo de equipos','Favoritos','Biblioteca documental','Averías','Revisión del catálogo','Mis datos','METIS Desktop'][i]
@@ -352,7 +316,7 @@ function noteSave(id){if($('note').value.trim())st.notes[id]=$('note').value.tri
 function decodePDF(b){return new Blob([Uint8Array.from(atob(b),c=>c.charCodeAt(0))],{type:'application/pdf'})}
 
 const docStates=['Pendiente de verificar','Aplicabilidad parcial','Verificado por mí','Verificado documentalmente'],docTypes=['Servicio','Usuario','Instalación','Boletín técnico','Despiece','Mantenimiento','Otro']
-let docDB,documentsLocal=[],docError='',docReady=false,selectedEQ=[],docFilter=''
+let documentsLocal=[],docError='',docReady=false,selectedEQ=[],docFilter=''
 const linked=id=>documentsLocal.filter(d=>!d.deletedAt&&d.eq.some(k=>canonical77(k)===canonical77(id)))
 const eqName=id=>{let x=db.get(id);return x.marca+' · '+x.modelo+' · '+id}
 function book63(d,from=''){
@@ -413,7 +377,7 @@ function sort05(a,b){
 }
 function location77(){return 'PDF local · Disponible sin conexión'}
 async function move77(hash,action,whole=false){
- if(!canDoc()||!localOK||active7||document.body.inert)return alert('Comprueba el almacenamiento y espera a que termine la sincronización.')
+ if(!canDoc()||!localOK||pending03||document.body.inert)return alert('Comprueba el almacenamiento y espera a que termine el guardado.')
  const d=documentsLocal.find(x=>x.hash===hash)
  if(!d||!['trash','restore','purge'].includes(action)||!!d.deletedAt!==(action!=='trash'))return
  const items=rawDocs(),group=items.filter(x=>x.series===d.series)
@@ -434,13 +398,6 @@ async function move77(hash,action,whole=false){
   msg(purge?'Documento eliminado de la biblioteca':action==='restore'?'Documento restaurado':'Documento en papelera')
  }catch(e){alert('No se pudo completar la operación. '+e.message)}
  finally{document.body.inert=false}
-}
-function transactionDocs(items){
-return new Promise((ok,fail)=>{
-let tx=docDB.transaction('docs',items?'readwrite':'readonly'),store=tx.objectStore('docs'),req
-tx.oncomplete=()=>ok(req?.result);tx.onabort=()=>fail(tx.error)
-if(items)items.forEach(d=>store.put(d));else req=store.getAll()
-})
 }
 let index04=[]
 const life05=['Por determinar','Vigente','Histórica','Obsoleta']
@@ -540,44 +497,71 @@ async function checkFiles04(){
 async function loadDocs(){
  documentsLocal=index04.map(d=>Object.defineProperty({...d},'url',{value:'#pdf-'+d.hash}))
 }
-async function initDocs(){
-vaultInfo.id=crypto.randomUUID?.()||String(Date.now())
-try{docDB=await new Promise((ok,fail)=>{let r=indexedDB.open('metis-library',1);r.onupgradeneeded=()=>{r.result.createObjectStore('docs',{keyPath:'hash'});r.result.createObjectStore('profile')};r.onsuccess=()=>ok(r.result);r.onerror=()=>fail(r.error)})
-let profile=await readVault()
-let recovered=false
-if(!profile){
+async function readVault(){
  const raw=await invoke04('recuperar_perfil',{})
- if(raw){
-  profile=JSON.parse(raw)
-  need(profile.info&&typeof profile.info.id==='string'&&Array.isArray(profile.docs04))
-  recovered=true
+ if(raw===null)return null
+ const profile=JSON.parse(raw)
+ need(typeof profile?.revision==='string'&&profile.revision.length>0&&typeof profile.info?.id==='string'&&Array.isArray(profile.docs04))
+ return profile
+}
+// Solo en el primer inicio tras 0.6.1. Nunca borrar los originales.
+async function previous062(){
+ return new Promise((ok,fail)=>{
+  const req=indexedDB.open('metis-library')
+  let fresh=false
+  req.onupgradeneeded=()=>{fresh=true;req.transaction.abort()}
+  req.onblocked=()=>fail(Error('Cierra otras ventanas de METIS antes de migrar.'))
+  req.onerror=()=>fresh?ok(null):fail(req.error)
+  req.onsuccess=()=>{
+   const base=req.result
+   try{
+    if(!base.objectStoreNames.contains('profile'))throw Error('Perfil anterior no reconocido.')
+    const tx=base.transaction(['profile','docs'],'readonly')
+    const p=tx.objectStore('profile').get('main'),n=tx.objectStore('docs').count()
+    tx.onabort=()=>fail(tx.error||Error('Error de lectura del perfil anterior.'))
+    tx.oncomplete=()=>{
+     if(!p.result&&n.result)return fail(Error('Existen PDF antiguos sin perfil. Conserva los archivos.'))
+     ok(p.result||null)
+    }
+   }catch(e){fail(e)}finally{base.close()}
+  }
+ })
+}
+function choose062(sql,legacy){
+ if(!legacy)return sql
+ if(!sql)throw Error('Falta la base personal de la 0.6.1. No se usará una copia antigua automáticamente.')
+ if(legacy.revision===sql.revision){
+  if(JSON.stringify(legacy)!==JSON.stringify(sql))throw Error('Perfiles distintos con la misma revisión. Se conservan ambos.')
+  return sql
  }
+ if(legacy.previous03!==sql.revision||!legacy.revision||!Array.isArray(legacy.docs04))throw Error('Conflicto de revisiones. No se ha sustituido el perfil.')
+ return legacy
 }
-if(profile){
- revision74=profile.revision||''
- validateState({...structuredClone(profile.state),version:'0.4',catalogo:'1.1'})
- if(!revision74)throw Error('Perfil antiguo sin revisión. Conserva la copia original.')
- if(profile.docs04!==undefined)index04=check04(profile.docs04)
- const personal=await syncPersonal03(profile)
- if(recovered){
-  await new Promise((ok,fail)=>{
-   const tx=docDB.transaction('profile','readwrite')
-   tx.oncomplete=()=>ok()
-   tx.onabort=()=>fail(tx.error||Error('Otra ventana ya recuperó el perfil. Reinicia METIS.'))
-   tx.objectStore('profile').add(profile,'main')
-  })
+async function initDocs(){
+ try{
+  const sql=await readVault()
+  if(sql?.storageVersion!==undefined&&sql.storageVersion!==2)throw Error('Versión de perfil no compatible.')
+  const record=sql?.storageVersion===2?sql:choose062(sql,await previous062())
+  revision74=sql?.revision||''
+  if(record){
+   need(typeof record.info?.id==='string')
+   validateState({...structuredClone(record.state),version:'0.4',catalogo:'1.1'})
+   index04=check04(record.docs04)
+   st=cleanCases74(record.state)
+   vaultInfo=record.info
+   if(record===sql)await syncPersonal03(sql)
+   else{
+    // Una escritura de 0.6.1 pudo interrumpirse entre los dos almacenes.
+    for(const d of index04)await invoke04('revisar_pdf',{hash:d.hash,total:d.size})
+    if(!confirm('Hay un guardado pendiente de la 0.6.1. Se han comprobado sus PDF. ¿Aplicar este guardado a SQLite?'))throw Error('Migración aplazada. No se han aplicado los cambios pendientes.')
+   }
+  }else vaultInfo.id=crypto.randomUUID()
+  if(sql?.storageVersion!==2)await writeVault(st,vaultInfo)
+  await loadDocs()
+  docReady=true
+ }catch(err){
+  localOK=false;docError='Inicio detenido para proteger la biblioteca. '+String(err?.message||err);throw err
  }
- st=cleanCases74({...profile.state,...personal});vaultInfo=profile.info
-}else{
- // Primera inicialización y migración comparten la ruta de escritura.
-}
-if(profile?.docs04===undefined){
- const legacy=await transactionDocs()
- $('title').textContent='Preparando documentos locales…'
- await writeVault(st,vaultInfo,legacy,false)
-}
-await loadDocs();docReady=true
-}catch(err){localOK=false;docError='Inicio detenido para proteger la biblioteca. '+String(err?.message||err);throw err}
 }
 function canDoc(){if(!docReady)alert(docError||'Cargando documentos. Vuelve a intentarlo en unos segundos.');return docReady}
 function attachDoc(id){
@@ -752,42 +736,26 @@ async function syncPersonal03(profile){
  return JSON.parse(result)
 }
 function writeVault(state,info,rows=null,replace=false){
- const record={state:structuredClone(state),info:{...info},revision:crypto.randomUUID()}
- change7++
+ const record={storageVersion:2,state:structuredClone(state),info:{...info},revision:crypto.randomUUID()}
+
  pending03++;storageLine()
  const task=queue03.then(async()=>{
  if(blocked03)throw Error('Guardado bloqueado. Cierra y vuelve a abrir la aplicación.')
  record.previous03=revision74
  record.docs04=rows?await prepare04(rows,replace):index04
- await new Promise((ok,fail)=>{
- const tx=docDB.transaction(rows?['profile','docs']:['profile'],'readwrite')
- let error
- tx.oncomplete=()=>{revision74=record.revision;ok()}
- tx.onabort=()=>fail(error||tx.error)
- const store=tx.objectStore('profile'),req=store.get('main')
- req.onsuccess=()=>{
-  try{
-   checkRevision74(req.result)
-   store.put(record,'main')
-   if(rows&&replace){
-    const legacy=tx.objectStore('docs'),kept=new Set(record.docs04.map(d=>d.hash))
-    for(const d of index04)if(!kept.has(d.hash))legacy.delete(d.hash)
-   }
-  }catch(err){error=err;tx.abort()}
- }
-})
- try{await syncPersonal03(record)}catch(err){
+ try{
+  await syncPersonal03(record)
+  revision74=record.revision
+ }catch(err){
   blocked03=true;localOK=false
-  throw Error('SQLite pendiente. Reinicia METIS antes de editar. '+String(err))
+  throw Error('Guardado sin confirmar. Cierra y vuelve a abrir METIS antes de editar. '+String(err))
  }
- schedule7()
  }).finally(()=>{pending03--;storageLine()})
  queue03=task.catch(()=>{})
  return task
 }
-function readVault(){return new Promise((ok,fail)=>{let r=docDB.transaction('profile').objectStore('profile').get('main');r.onsuccess=()=>ok(r.result);r.onerror=()=>fail(r.error)})}
 function storageLine(){
-$('storage').textContent=blocked03?'SQLite pendiente · Reinicia METIS':pending03?'Guardando cambios…':localOK?'METIS Desktop 0.6.1 · SQLite verificado · Datos locales':'Error de guardado · Conserva una copia'
+$('storage').textContent=blocked03?'Guardado sin confirmar · Reinicia METIS':pending03?'Guardando cambios…':localOK?'METIS Desktop 0.6.2 · Perfil SQLite · Datos locales':'Error de guardado · Conserva una copia'
 }
 function save(change=true){
 if(!vaultReady)return
@@ -799,177 +767,22 @@ function reminder(){
 if(!vaultInfo.changed||vaultInfo.changed<=vaultInfo.backup||Date.now()-vaultInfo.backup<7*86400000)return ''
 return '<div class="notice">Hay cambios pendientes de copia. '+(vaultInfo.backup?'Han pasado al menos 7 días desde la última.':'Aún no has generado una copia completa.')+' <button onclick="go(5)">Mis datos</button></div>'
 }
-let askInstall,offlineStatus='Preparando el acceso sin conexión…'
-function redrawInstall(){if($('off7'))$('off7').textContent=offlineStatus}
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();askInstall=e})
-window.addEventListener('appinstalled',()=>{askInstall=null;msg('METIS instalada')})
-let cloud7={},active7=false,delay7,change7=0,conflict7=false,label7='Sincronización desactivada'
-function status7(s){
- label7=s
- if($('state7'))$('state7').textContent=s
- if($('resolve7'))$('resolve7').hidden=!conflict7
- if($('syncBtn7'))$('syncBtn7').textContent=cloud7.on?'Pausar':'Activar sincronización'
- if($('run7'))$('run7').hidden=!cloud7.on
- if($('home7'))$('home7').textContent=cloud7.on?s:'Datos locales y copias'
-}
-function syncView7(){return `<div class="card"><h3>Sincronización privada</h3><p id="state7" role="status">${esc(label7)}</p><p>Al activarla, compartes entre tus dispositivos las averías, notas, favoritos, referencias, vínculos, selección de archivo y PDF personales autorizados. Las preferencias de pantalla son locales.</p><div class="line"><button class="primary" id="syncBtn7" onclick="toggle7()">${cloud7.on?'Pausar':'Activar sincronización'}</button><button id="run7" ${cloud7.on?'':'hidden'} onclick="run7()">Sincronizar ahora</button></div><div id="resolve7" ${conflict7?'':'hidden'}><p>Hay dos versiones. Antes de elegir una, crea una copia completa en cada dispositivo. Esta opción sustituye el contenido de una de las versiones.</p><button onclick="run7('down')">Usar la del sitio</button> <button onclick="run7('up')">Usar la local</button></div><small>Solo mientras METIS está abierta. Pausar conserva los datos ya enviados. Límite por PDF de 90 MiB. No subas información clínica identificable ni documentos restringidos.</small></div>`}
-function remember7(){localStorage.setItem('metis-sync-v1',JSON.stringify(cloud7))}
-function toggle7(){
- if(!canDoc())return
- if(active7)return msg('Espera a que termine la operación en curso.')
- if((localStorage.getItem('metis-sync-v1')||'{}')!==JSON.stringify(cloud7))return alert('Vuelve a abrir METIS. La sincronización cambió en otra ventana.')
- if(!cloud7.on&&!confirm('¿Activar en este dispositivo? Se subirán los datos y PDF personales al espacio privado de tu cuenta. Confirma que tienes permiso para almacenarlos allí.'))return
- cloud7.on=!cloud7.on;conflict7=false;remember7();status7(cloud7.on?'Conectando…':'Sincronización pausada');if(cloud7.on)run7()
-}
-function start7(){
- try{cloud7=JSON.parse(localStorage.getItem('metis-sync-v1')||'{}')}catch{}
- if(cloud7.on)run7();else if(cloud7.restored)status7('Copia local · sincronización pausada')
- window.addEventListener('online',()=>run7())
- window.addEventListener('offline',()=>{if(cloud7.on)status7('Sin conexión · cambios locales')})
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)run7()})
- setInterval(()=>{if(!document.hidden&&cloud7.on&&!conflict7)run7()},60000)
-}
-function schedule7(){
- change7++;clearTimeout(delay7)
- if(cloud7.on&&!conflict7)delay7=setTimeout(()=>run7(),3000)
-}
-async function request7(path,method='GET',body,base=''){
- throw Error('Conexión desactivada en Desktop');let r=await fetch('/api/'+path,{method,headers:{'X-Metis':'7','X-Metis-Base':base},body,redirect:'error',cache:'no-store',signal:AbortSignal.timeout(120000)})
- let tag=r.headers.get('X-Metis-Version')
- if(r.status===404&&tag==='empty'&&method==='HEAD')return {tag}
- if(!r.ok||!tag)throw Object.assign(Error(r.status===412?'Cambios simultáneos. Vuelve a sincronizar.':r.status===413?'Se supera el límite de tamaño. Conserva una copia local.':'No se pudo sincronizar. Revisa la sesión y la conexión.'),{pdf74:r.status===413})
- return {tag,r}
-}
-function snapshot7(state,rows){
- let {links,fav,cases,notes,refs,archive,tecInfo}=state
- return JSON.stringify({schema:1,state:{links,fav,cases,notes,refs:refs||{},archive,tecInfo:tecInfo||null,...(state.lastCase?{lastCase:state.lastCase}:{})},docs:rows.map(({file,url,...d})=>d).sort((a,b)=>a.hash.localeCompare(b.hash))})
-}
-const max74=90*1048576
-function pauseRestore74(){
- clearTimeout(delay7)
- cloud7={on:false,restored:true};conflict7=false;remember7()
- status7('Copia local · sincronización pausada. Al activarla podrás elegir la versión que se conserva.')
-}
 function checkRevision74(profile){
  if((profile?.revision||'')!==revision74)throw Error('Otra ventana guardó cambios. Conserva una copia de tus ediciones y vuelve a abrir METIS.')
 }
 function cleanCases74(state){
  return {...state,cases:state.cases.map(c=>['Resuelta técnicamente','Cerrada según protocolo local'].includes(c.state)&&!c.checks.trim()?{...c,state:'Pendiente de reconstruir'}:c)}
 }
-async function additions74(state,rows,other){
- if(!cloud7.ids||cloud7.restored)return
- const ids=new Set(cloud7.ids)
- const base=(s,docs)=>digest(new Blob([snapshot7({...s,cases:s.cases.filter(c=>ids.has(c.id))},docs)]))
- if(await base(state,rows)!==cloud7.hash||await base(other.state,other.docs)!==cloud7.hash)return
- const incoming=other.state.cases.filter(c=>!ids.has(c.id)),local=state.cases.filter(c=>!ids.has(c.id))
- if(!incoming.length||!local.length||incoming.some(c=>local.some(x=>x.id===c.id)))return
- return validateState({...state,cases:[...incoming,...state.cases],version:'0.4',catalogo:'1.1'})
-}
-async function run7(force=''){return;
- if(!cloud7.on||active7||!docReady||modal.open||!vaultReady||!localOK||document.body.inert)return
- if(!navigator.onLine)return status7('Sin conexión · cambios locales')
- if(force&&!confirm(force==='up'?'¿Sustituir la biblioteca del sitio por la de este dispositivo?':'¿Sustituir la biblioteca local por la del sitio?'))return
- active7=true;status7('Comprobando cambios…')
- try{
- if(navigator.locks)await navigator.locks.request('metis-sync74',()=>sync74(force))
- else await sync74(force)
- }catch(err){status7('Pendiente · '+(err.name==='TypeError'?'Comprueba tu conexión y sesión.':err.message))}
- finally{active7=false}
-}
-async function sync74(force){
- const saved=localStorage.getItem?.('metis-sync-v1')
- if(saved&&saved!==JSON.stringify(cloud7))throw Error('La sincronización cambió en otra ventana. Vuelve a abrir METIS.')
- let seq=change7
- let profile=await readVault();checkRevision74(profile)
- let state=profile?.state||st,rows=await transactionDocs()
- const current=async()=>{
-  checkRevision74(await readVault())
-  if(change7!==seq||modal.open||document.body.inert||saved!==localStorage.getItem?.('metis-sync-v1'))throw Error('Cambios en curso. Reintenta al terminar la edición.')
- }
- const {tag}=await request7('profile','HEAD')
- await current()
- if(force&&tag!==cloud7.pending)throw Error('La versión remota ha cambiado. Sincroniza antes de decidir.')
- if(tag==='empty'&&cloud7.tag)throw Error('No se encuentra la biblioteca vinculada. Comprueba tu cuenta.')
- const known=new Set(tag==='empty'?[]:cloud7.files||[])
- const deferred=new Set(tag!==cloud7.tag?cloud7.pendingPDF:[])
- let pending=[],docs=[]
- for(const d of rows)(d.file.size>max74||deferred.has(d.hash)?pending:docs).push(d)
- function partition(){
-  let roots=new Set(docs.filter(d=>d.revision===1).map(d=>d.hash))
-  pending.push(...docs.filter(d=>d.revision>1&&!roots.has(d.series)))
-  docs=docs.filter(d=>d.revision===1||roots.has(d.series))
- }
- partition()
- const encode=()=>new Blob([snapshot7(state,docs)])
- let body=encode(),hash=await digest(body),remote=tag!==cloud7.tag&&tag!=='empty'
- let personal=docs.length||state.cases.length||state.links.length||state.fav.length||state.tecInfo||Object.keys(state.notes).length||Object.keys(state.refs||{}).length||Object.keys(state.archive).length
- let local=cloud7.hash?cloud7.hash!==hash:!!personal,down=force==='down'||(!force&&remote),up=force==='up'||(!force&&!remote&&(local||tag==='empty'||pending.length))
- let nextTag=tag
- if(remote&&!force&&(local||cloud7.restored)){
-  const read=await request7('profile')
-  if(read.tag!==tag)throw Error('Versión nueva. Reintenta.')
-  let blob=await read.r.blob()
-  if(await digest(blob)===hash)down=false
-  else{
-   let pack=JSON.parse(await blob.text());need(pack.schema===1&&Array.isArray(pack.docs))
-   const merged=await additions74(state,docs,pack)
-   if(!merged){
-    await current();conflict7=true;cloud7.pending=tag;remember7();status7('Dos versiones · revisa Mis datos');return
-   }
-   state=merged;body=encode();hash=await digest(body);down=false;up=true
-   await current()
-   const info={...vaultInfo,changed:Date.now()}
-   document.body.inert=true
-   try{await writeVault(state,info);st=state;vaultInfo=info;prepare();render()}finally{document.body.inert=false}
-   seq=change7;status7('Averías combinadas · envío pendiente')
-  }
- }
- if(down){
-  let read=await request7('profile');if(read.tag!==tag)throw Error('Hay cambios nuevos. Sincroniza otra vez.')
-  let pack=await read.r.json();need(pack.schema===1&&Array.isArray(pack.docs))
-  let next=validateState({...pack.state,dark:st.dark,cards:st.cards,order:st.order,recent:st.recent,version:'0.4',catalogo:'1.1'})
-  const localFiles=new Map(rows.map(d=>[d.hash,d.file]))
-  for(let d of pack.docs){
-   need(/^[a-f0-9]{64}$/.test(d.hash))
-   d.file=localFiles.get(d.hash)||new Blob([await (await request7('pdf/'+d.hash)).r.blob()],{type:'application/pdf'})
-  }
-  docs=await verifiedRows(pack.docs,false)
-  const present=new Set(docs.map(d=>d.hash)),versions=new Set(docs.map(d=>d.series+'-'+d.revision))
-  pending=pending.filter(p=>!present.has(p.hash))
-  let items=[...docs,...pending]
-  for(const p of pending)need(!versions.has(p.series+'-'+p.revision))
-  state=next;hash=await digest(encode())
-  await current()
-  let info={...vaultInfo,changed:Date.now()}
-  document.body.inert=true
-  try{await writeVault(next,info,items,true);st=next;vaultInfo=info;await loadDocs();prepare();render()}finally{document.body.inert=false}
- }else if(up){
-  if(body.size>8*1048576)throw Error('La ficha de sincronización supera 8 MiB sin contar los PDF. Guarda una copia completa. Los cambios siguen en este dispositivo.')
-  const rejected=new Set()
-  for(const d of docs){
-   if(known.has(d.hash))continue
-   try{
-    if((await request7('pdf/'+d.hash,'HEAD')).tag==='empty')await request7('pdf/'+d.hash,'PUT',d.file)
-    known.add(d.hash)
-   }catch(e){if(force||!e.pdf74)throw e;pending.push(d);rejected.add(d.hash)}
-  }
-  if(rejected.size){docs=docs.filter(d=>!rejected.has(d.hash));partition();body=encode();hash=await digest(body)}
-  await current()
-  if(force||hash!==cloud7.hash||tag==='empty')nextTag=(await request7('profile','PUT',body,tag)).tag
- }
- cloud7={on:true,tag:nextTag,hash,pendingPDF:pending.map(d=>d.hash),files:docs.map(d=>d.hash),ids:state.cases.map(c=>c.id),when:Date.now()};remember7();conflict7=false
- status7(pending.length?'Datos sincronizados · '+pending.length+' PDF solo locales o pendientes. Límite de 90 MiB.':'Sincronizado · '+stamp(cloud7.when))
-}
 function dashboard(){
 
-return `<div class="vault">${docError?'<p class="notice">'+esc(docError)+'</p>':''}<div class="vaultHero"><small>METIS Desktop · v0.6.1</small><h2>Tu biblioteca personal</h2><p>${caseList72().length} ${caseList72().length===1?'avería':'averías'} · ${caseList72(true).length} en papelera · ${st.fav.length} ${st.fav.length===1?'favorito':'favoritos'} · ${Object.keys(st.notes).length} ${Object.keys(st.notes).length===1?'nota':'notas'} · ${documentsLocal.length} PDF ${documentsLocal.length===1?'personal':'personales'}</p><div class="line"><button onclick="backup()">Crear copia completa</button><button onclick="preview041()">Comprobar copia</button><button onclick="restore()">Restaurar copia</button></div></div>
-<div class="card"><h3>METIS Desktop · 0.6.1</h3><p>SQLite local · ${data.length} registros de catálogo</p><p>${st.cases.length} ${st.cases.length===1?'avería':'averías'} (incluida la papelera) · ${st.fav.length} ${st.fav.length===1?'favorito':'favoritos'} · ${Object.keys(st.notes).length} ${Object.keys(st.notes).length===1?'nota':'notas'}</p><p>SQLite conserva el perfil y las fichas documentales. METIS puede reconstruir el perfil de IndexedDB si falta al iniciar. Sin sincronización.</p></div><div class="vaultCols"><div class="card"><h3>Copia de seguridad</h3><p>${vaultInfo.receipt031?'Última copia verificada al guardar':'Última copia registrada'}<br><b>${stamp(vaultInfo.backup)}</b></p><p>${vaultInfo.changed>vaultInfo.backup?'Hay cambios pendientes de copia.':vaultInfo.backup?'Sin cambios de contenido pendientes.':'Aún no has generado una copia.'}</p>${vaultInfo.receipt031?'<p style="overflow-wrap:anywhere">'+esc(vaultInfo.receipt031.name)+' · '+esc(bytes(vaultInfo.receipt031.size))+'<br>'+esc(vaultInfo.receipt031.folder)+'</p>':''}<p><button onclick="abrirCopias031()">Abrir carpeta de copias</button></p><small>El archivo .metis contiene tus datos, preferencias, vínculos y todas las revisiones de tus PDF. El catálogo se conserva aparte. Guarda el archivo en privado porque está sin cifrar. Puedes comprobarlo sin modificar tu biblioteca.</small></div>
+return `<div class="vault">${docError?'<p class="notice">'+esc(docError)+'</p>':''}<div class="vaultHero"><small>METIS Desktop · v0.6.2</small><h2>Tu biblioteca personal</h2><p>${caseList72().length} ${caseList72().length===1?'avería':'averías'} · ${caseList72(true).length} en papelera · ${st.fav.length} ${st.fav.length===1?'favorito':'favoritos'} · ${Object.keys(st.notes).length} ${Object.keys(st.notes).length===1?'nota':'notas'} · ${documentsLocal.length} PDF ${documentsLocal.length===1?'personal':'personales'}</p><div class="line"><button onclick="backup()">Crear copia completa</button><button onclick="preview041()">Comprobar copia</button><button onclick="restore()">Restaurar copia</button></div></div>
+<div class="card"><h3>METIS Desktop · 0.6.2</h3><p>SQLite local · ${data.length} registros de catálogo</p><p>${st.cases.length} ${st.cases.length===1?'avería':'averías'} (incluida la papelera) · ${st.fav.length} ${st.fav.length===1?'favorito':'favoritos'} · ${Object.keys(st.notes).length} ${Object.keys(st.notes).length===1?'nota':'notas'}</p><p>SQLite es el almacén principal del perfil y del índice documental. Sin sincronización.</p></div><div class="vaultCols"><div class="card"><h3>Copia de seguridad</h3><p>${vaultInfo.receipt031?'Última copia verificada al guardar':'Última copia registrada'}<br><b>${stamp(vaultInfo.backup)}</b></p><p>${vaultInfo.changed>vaultInfo.backup?'Hay cambios pendientes de copia.':vaultInfo.backup?'Sin cambios de contenido pendientes.':'Aún no has generado una copia.'}</p>${vaultInfo.receipt031?'<p style="overflow-wrap:anywhere">'+esc(vaultInfo.receipt031.name)+' · '+esc(bytes(vaultInfo.receipt031.size))+'<br>'+esc(vaultInfo.receipt031.folder)+'</p>':''}<p><button onclick="abrirCopias031()">Abrir carpeta de copias</button></p><small>El archivo .metis contiene tus datos, preferencias, vínculos y todas las revisiones de tus PDF. El catálogo se conserva aparte. Guarda el archivo en privado porque está sin cifrar. Puedes comprobarlo sin modificar tu biblioteca.</small></div>
 <div class="card"><h3>Documentos en este PC</h3>
 <p>Biblioteca · <b>${bytes(documentsLocal.filter(d=>!d.deletedAt).reduce((n,d)=>n+d.size,0))}</b></p>
 <p>Papelera · <b>${bytes(documentsLocal.filter(d=>d.deletedAt).reduce((n,d)=>n+d.size,0))}</b></p>
 <p class="sub">Tamaño de los PDF registrados. No incluye copias ni datos heredados.</p>
 <button onclick="checkFiles04()">Verificar PDF</button></div></div>
-<div class="card"><h3>Almacenamiento local</h3><p>Los nuevos PDF se guardan en la carpeta de datos de METIS. Los originales migrados se conservan también en IndexedDB durante la transición. Guarda aparte tu copia .metis y el respaldo del catálogo. Ambos están sin cifrar.</p></div>
+<div class="card"><h3>Almacenamiento local</h3><p>Los nuevos PDF se guardan en la carpeta de datos de METIS. El perfil anterior de WebView2 se conserva sin actualizar como precaución de migración. Guarda aparte tu copia .metis y el respaldo del catálogo. Ambos están sin cifrar.</p></div>
 <div class="card"><h3>Catálogo v1.1</h3><p>${total(0)} modelos principales · ${total(5)} fichas auxiliares · ${total(7)} en archivo</p><button onclick="go(4)">Revisar catálogo</button> <button onclick="openArchive()">Archivo de referencias</button></div></div>`
 }
 function need(test){if(!test)throw Error('Copia incompatible, incompleta o dañada.')}
@@ -994,7 +807,7 @@ async function backup(){
   if(!docReady||!localOK||blocked03)throw Error('Revisa el almacenamiento antes de crear una copia completa.')
   checkRevision74(await readVault())
   const time=Date.now(),rows=rawDocs(),snapshot=structuredClone(st)
-  const manifest={format:'METIS',schema:1,version:'0.6.1',catalogo:'1.1',created:time,info:{id:vaultInfo.id,backup:time,changed:vaultInfo.changed},state:snapshot,docs:check04(rows)}
+  const manifest={format:'METIS',schema:1,version:'0.6.2',catalogo:'1.1',created:time,info:{id:vaultInfo.id,backup:time,changed:vaultInfo.changed},state:snapshot,docs:check04(rows)}
   validateState({...snapshot,version:'0.4',catalogo:'1.1'})
   const json=new Blob([JSON.stringify(manifest)])
   const head='METIS061'+String(json.size).padStart(12,'0')+await digest(json)
@@ -1102,11 +915,11 @@ let rows=docs?await verifiedRows(docs,!full):[]
 const existing=new Set(documentsLocal.map(d=>d.hash))
 let incoming=full?rows:rows.filter(d=>!existing.has(d.hash))
 let summary=full?'Se sustituirán todos los datos y PDF personales de este equipo.':(profile?'Se sustituirán los datos personales. ':'Se mantienen los datos personales. ')+'Se conservan los PDF locales y se omiten '+(rows.length-incoming.length)+' duplicados.'
-if(active7)return alert('Espera a que termine la sincronización antes de restaurar.')
+await queue03;checkRevision74(await readVault())
 summary+='\nEsta operación solo afecta a los datos locales de METIS Desktop. El catálogo se conserva.'+(incomplete?'\n'+incomplete+' cierres sin comprobaciones pasarán a pendientes.':'')
 if(!confirm(summary+'\n'+next.cases.filter(c=>!c.deletedAt).length+' averías · '+next.cases.filter(c=>c.deletedAt).length+' en papelera · '+next.fav.length+' favoritos · '+Object.keys(next.notes).length+' notas · '+incoming.length+' PDF en la copia para importar.\nGuarda antes una copia de lo actual. ¿Continuar?'))return
 let info=full?{id:full.info.id,backup:full.created,changed:full.created}:{...vaultInfo,changed:Date.now()}
-pauseRestore74()
+
 await writeVault(next,info,incoming,!!full)
 st=next;vaultInfo=info;localOK=true;await loadDocs();theme(false);storageLine();go(5);msg('Biblioteca restaurada')
 });input.click()
