@@ -1,5 +1,5 @@
-METIS Desktop 0.10.0 · Piloto Windows · Solo local
-Requiere develop limpio y etiqueta desktop-v0.9.0. Conserva una copia .metis comprobada y el catálogo base aparte.
+METIS Desktop 0.11.0 · Piloto Windows · Drive opcional
+Requiere develop limpio y etiqueta desktop-v0.10.0. Conserva una copia .metis comprobada y el catálogo base aparte.
 Con METIS cerrado, extrae el paquete fuera del proyecto y ejecuta actualizar.mjs desde la raíz.
 npm.cmd install
 node tools/prueba-documentos.cjs
@@ -22,8 +22,11 @@ Con la app cerrada ejecuta node tools/verificar-perfil.mjs para comprobar la bas
 El catálogo base se conserva aparte. No introduzcas datos de pacientes ni credenciales. La ficha no acredita aptitud clínica.
 PDF.js 5.6.205 (Mozilla, Apache-2.0, licencias en client/pdfjs).
 
-Catálogo > Catálogo común. Consulta local del catálogo 1.1, edición 1.1.0, incluidas las variantes y el archivo.
-El identificador metis:equipo:EQ-xxxx conserva la referencia original. Las altas LOC permanecen en Mis cambios.
-Al desplegar una ficha puedes comparar los valores originales y personales. Las correcciones son de ficha completa.
-El motor admite futuras correcciones de tipo y familia incluidas en el código y aplicadas en memoria por orden.
-Esta entrega no altera el catálogo SQLite, no incluye nuevas correcciones ni envía contenidos. No hay servidor comunitario todavía.
+Catálogo > Todas las referencias incluye variantes, archivo y fichas personales. N.º indica posición según búsqueda y orden.
+EQ y LOC conservan su identidad. Mi espacio agrupa favoritos, notas y accesos al historial y documentos de la ficha.
+Las modificaciones locales siguen siendo privadas. No hay publicación comunitaria ni sincronización automática.
+Mis datos > Google Drive. Cliente de escritorio del proyecto metis-biomedical en %LOCALAPPDATA%\METIS-Biomedical\Credenciales\google-desktop.json.
+No añadas credenciales al repositorio. Usa tu navegador y una cuenta de prueba. Desconectar olvida la sesión local, sin revocar el permiso en Google.
+Subida manual a Mi unidad, límite 128 MiB por archivo. Cada envío crea una copia independiente. Los archivos .metis carecen de cifrado propio.
+Comprueba el destinatario. Usa únicamente información y archivos autorizados. Para probar usa datos ficticios.
+Descargar guarda un archivo nuevo en METIS-Copias. Ante fallo de lectura no lo restaures. El catálogo base se respalda aparte.

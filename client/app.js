@@ -252,7 +252,7 @@ let reasonFilter=""
 function chooseScope(i){reasonFilter="";scope=i;filters={};page=0;render()}
 function hiddenRef(x){const k=rootOf(x.id);return st.archive[k]??Boolean(exclusions[k])}
 const live=id=>db.has(id)&&!hiddenRef(db.get(id))
-function total(i){return fmt(primary.filter(x=>inScope(x,i)).length)}
+function total(i){if(i===8)return fmt(data.length);return fmt(primary.filter(x=>inScope(x,i)).length)}
 function archiveInfo(x){
 const off=hiddenRef(x),count=members(x.id).length
 return `<div class="archiveCard"><b>${off?'En el archivo':'En el catálogo activo'}</b><p>${off?esc(exclusions[rootOf(x.id)]||'Apartado manualmente'): 'Puedes apartar esta ficha y recuperarla después.'} · ${count} ${count===1?'registro':'registros vinculados'}</p><button onclick="toggleArchive('${x.id}')">${off?'Restaurar en catálogo':'Archivar ficha'}</button></div>`
@@ -272,10 +272,10 @@ function archiveFilter(){
 }
 function tabs(){
 $('title').textContent=scope===7?'Archivo de referencias':'Catálogo de equipos'
-let labels=['Principal',...areas,'Todo activo','Archivo']
-return '<div class="line bar"><button class="primary" onclick="edit80()">+ Añadir equipo</button><button onclick="community100()">Catálogo común</button><button onclick="own80()">Mis cambios · '+(st.catalog80||[]).length+'</button></div><div class="areas">'+[0,1,2,3,5,6,7].map(i=>`<button aria-pressed="${i===scope}" onclick="chooseScope(${i})">${i===5?'Accesorios y auxiliares':labels[i]} <small>${total(i)}</small></button>`).join('')+'</div>'+(scope===7?'<p class="advice">Fuera del catálogo activo. Abre una ficha para ver el motivo y restaurarla. Las notas y averías se conservan.</p>'+archiveFilter():'')
+let labels=['Principal',...areas,'Todo activo','Archivo','Todas las referencias']
+return '<div class="line bar"><button class="primary" onclick="edit80()">+ Añadir equipo</button><button onclick="own80()">Mis cambios · '+(st.catalog80||[]).length+'</button></div><div class="areas">'+[0,1,2,3,5,6,7,8].map(i=>`<button aria-pressed="${i===scope}" onclick="chooseScope(${i})">${i===5?'Accesorios y auxiliares':labels[i]} <small>${total(i)}</small></button>`).join('')+'</div>'+(scope===7?'<p class="advice">Fuera del catálogo activo. Abre una ficha para ver el motivo y restaurarla. Las notas y averías se conservan.</p>'+archiveFilter():'')
 }
-function inScope(x,i){if(i===7)return hiddenRef(x);if(hiddenRef(x))return false
+function inScope(x,i){if(i===8)return true;if(i===7)return hiddenRef(x);if(hiddenRef(x))return false
 return i===6||(i===0?areas.slice(0,3).includes(x.grupo):i===5?areas.slice(3).includes(x.grupo):x.grupo===areas[i-1])}
 
 const cn=['Tipo de equipo','Modelo','Marca','Familia','Código'],cols=$('columns'),ci=[12,2,0,4,8]
@@ -298,8 +298,8 @@ let keys=q.value.split(/\s+/).map(norm).filter(Boolean),f=filters
 cols.hidden=false
 ci.forEach((v,i)=>cols.children[i].firstChild.textContent=cn[i]+(st.order===v?' ↑':st.order===v+1?' ↓':''))
 const searches=inputs.flatMap((e,i)=>e.value.split(/\s+/).map(norm).filter(Boolean).map(k=>[i,k]))
-shown=sorted.filter(x=>searches.every(([i,k])=>indexCols.get(x.id)[i].includes(k))&&(scope!==7||!reasonFilter||(reasonFilter==="pc"?office[x.id]:office[x.id]===reasonFilter))&&(section===0||!hiddenRef(x))&&(section===6||section===0&&inScope(x,scope)||section===1&&st.fav.includes(x.id)||section===4&&x.revision.length)&&fits(x,f.audit)&&(!f.uncertain||x.ambiguo)&&(!f.b||x.marca===f.b)&&(!f.f||x.familia===f.f)&&(!f.t||x.tipo===f.t)&&(!f.d||linked(x.id).length)&&keys.every(k=>x.str.includes(k)||terms[x.id]?.includes(k)))
-if(section!==4){
+shown=sorted.filter(x=>searches.every(([i,k])=>indexCols.get(x.id)[i].includes(k))&&(scope!==7||!reasonFilter||(reasonFilter==="pc"?office[x.id]:office[x.id]===reasonFilter))&&(section===0||!hiddenRef(x))&&(section===6||section===0&&inScope(x,scope)||section===1&&st.fav.includes(x.id)||section===4&&x.revision.length)&&fits(x,f.audit)&&(!f.uncertain||x.ambiguo)&&(!f.b||x.marca===f.b)&&(!f.f||x.familia===f.f)&&(!f.t||x.tipo===f.t)&&(!f.d||linked(x.id).length)&&keys.every(k=>x.str.includes(k)||(x.local80&&base80.get(x.id)?.str.includes(k))||terms[x.id]?.includes(k)))
+if(section!==4&&scope!==8){
 const selected=new Map()
 for(const x of shown){
  const k=rootOf(x.id)
@@ -313,25 +313,25 @@ $('tools').innerHTML=(section===0?tabs():'')+`<div class="line bar"><button oncl
 $('order').selectedIndex=st.order
 if(section===4)$('tools').insertAdjacentHTML('afterbegin','<div class="areas">'+Object.entries(auditOptions).map(([k,v])=>`<button onclick="auditView(\'${k}\')">${v} · ${fmt(data.filter(x=>!hiddenRef(x)&&fits(x,k)).length)}</button>`).join('')+'</div><p class="advice">Los accesos muestran el catálogo activo filtrado. Las cifras cuentan registros antes de agrupar.</p>')
 if(section===0&&scope===5)$('tools').insertAdjacentHTML('beforeend','<p class="advice">Accesorios, fungibles y material auxiliar. Verifica cada asociación. Abre una ficha para documentar su relación con un equipo.</p>')
-if(section===0&&scope!==7&&scope!==6&&(keys.length||searches.length)&&!shown.length)$('tools').insertAdjacentHTML('beforeend','<button style="margin-bottom:14px" onclick="chooseScope(6)">Buscar en todo el catálogo activo</button>')
+if(section===0&&scope!==8&&(keys.length||searches.length)&&!shown.length)$('tools').insertAdjacentHTML('beforeend','<button style="margin-bottom:14px" onclick="chooseScope(8)">Buscar también en variantes y archivo</button>')
 let size=20;page=Math.max(0,Math.min(page,Math.ceil(shown.length/size)-1))
-$('results').innerHTML=shown.length?'<div class="'+(st.cards?'grid':'panel')+'">'+''+shown.slice(page*size,(page+1)*size).map(x=>row(x,st.cards)).join('')+'</div>'+ (shown.length>size?`<div class="line foot"><small>Página ${page+1} de ${Math.ceil(shown.length/size)}</small><button class="push" onclick="flip(-1)" ${page?'':'disabled'}>Anterior</button><button onclick="flip(1)" ${(page+1)*size>=shown.length?'disabled':''}>Siguiente</button></div>`:''):'<div class="panel">'+(section===1&&!st.fav.length?'<div class="empty">Guarda tus equipos con la estrella del catálogo.</div>':empty)+'</div>'
+$('results').innerHTML=shown.length?'<div class="'+(st.cards?'grid':'panel')+'">'+''+shown.slice(page*size,(page+1)*size).map((x,i)=>row(x,st.cards,page*size+i+1)).join('')+'</div>'+ (shown.length>size?`<div class="line foot"><small>Página ${page+1} de ${Math.ceil(shown.length/size)}</small><button class="push" onclick="flip(-1)" ${page?'':'disabled'}>Anterior</button><button onclick="flip(1)" ${(page+1)*size>=shown.length?'disabled':''}>Siguiente</button></div>`:''):'<div class="panel">'+(section===1&&!st.fav.length?'<div class="empty">Guarda tus equipos con la estrella del catálogo.</div>':empty)+'</div>'
 return}
 $('results').innerHTML='<div class="panel">'+html+'</div>'}
-function row(x,cards){
-const kind=(x.kind?esc(x.kind):'Pendiente de identificar')+(section===0&&scope===7?'<small class="vcount">'+esc(exclusions[rootOf(x.id)]||'Apartado manualmente')+'</small>':'')
+function row(x,cards,pos){
+const kind=(pos&&section===0?'<small class="sub">N.º '+pos+(hiddenRef(x)?' · Archivo':'')+(!base80.has(x.id)?' · Personal':x.local80?' · Personalizada':'')+'</small>':'')+(x.kind?esc(x.kind):'Pendiente de identificar')+(section===0&&scope===7?'<small class="vcount">'+esc(exclusions[rootOf(x.id)]||'Apartado manualmente')+'</small>':'')
 const col='<span class="kind'+(x.kind?'':' pending')+'">'+tile(x)+'<span>'+kind+'</span></span>'
-const grouped=section!==4&&members(x.id).length>1
+const grouped=section!==4&&scope!==8&&members(x.id).length>1
 const display=grouped?baseName(x):(x.displayModel||x.modelo)
 let fav=grouped?members(x.id).some(i=>st.fav.includes(i)):st.fav.includes(x.id),meta=section===4?x.revision.join(' · '):x.familia
 let starBtn=`<button aria-pressed="${fav}" aria-label="Favorito ${x.id}" onclick="event.stopPropagation();star('${x.id}')" class="plain star ${fav?'on':''}">${ico('Star')}</button>`
-return `<div class="${cards?'':'row '}item" onclick="detail('${x.selected||x.id}')">${cards?'':col}<button class="plain model">${tile(x)}${cards?'<small>'+esc(x.marca)+'</small>':''}<span>${cards?esc(display)+'<small class="desc">'+kind+'</small>':'<small class="desc">'+kind+'</small>'+esc(display)}${grouped?'<small class="vcount">'+members(x.id).length+' registros</small>':''}${section===4&&!cards?'<small>'+esc(meta)+'</small>':''}<small class="sub">${esc(cards?meta:[x.marca,x.familia,x.id].join(' · '))}</small></span></button>${cards?'<div class="bottom">'+x.id+(linked(x.id).length?' · '+ico('FileText',15)+' Manual':'')+(stats[x.id]?' · '+stats[x.id]+' averías':'')+'</div>':'<span>'+esc(x.marca)+'</span><span>'+esc(x.familia)+'</span><span>'+x.id+'</span>'}${starBtn}</div>`}
+return `<div class="${cards?'':'row '}item" onclick="detail('${x.selected||x.id}')">${cards?'':col}<button class="plain model">${tile(x)}${cards?'<small>'+esc(x.marca)+'</small>':''}<span>${cards?esc(display)+'<small class="desc">'+kind+'</small>':'<small class="desc">'+kind+'</small>'+esc(display)}${grouped?'<small class="vcount">'+members(x.id).length+' registros</small>':''}${section===4&&!cards?'<small>'+esc(meta)+'</small>':''}<small class="sub">${esc(cards?meta:[x.marca,x.familia,x.id].join(' · '))}</small></span></button>${cards?'<div class="bottom">'+x.id+(linked(x.id).length?' · '+ico('FileText',15)+' Manual':'')+(stats[x.id]?' · '+stats[x.id]+' averías':'')+'</div>':'<span>'+esc(x.marca)+'</span><span>'+esc(x.familia)+'</span><span title="'+x.id+'">'+(x.id.startsWith('LOC-')?'LOC…'+x.id.slice(-4):x.id)+'</span>'}${starBtn}</div>`}
 function flip(n){page+=n;render();window.scrollTo(0,0)}
 function tile(x){
 if(Object.hasOwn(Object.prototype,x.familia))x={...x,familia:""}
 let [ic,c,t]=({'Desfibrilación':['HeartPulse','#ffe7e6','#bc3f4b'],'Monitorización':['MonitorDot','#e2edff','#3764b7'],'Obstetricia':['Activity','#efe7fc','#7748ba'],'Ecografía':['ScanLine','#dbf3ee','#007567'],'Microscopía':['Microscope','#fff0d6','#a06410'],'Laboratorio':['FlaskConical','#e4effa','#3764b7']})[x.familia]||['Box','#e2f2ef','#107569']
 return '<i class="tile" style="--c:'+c+';--t:'+t+'">'+ico(ic,22)+'</i>'}
-function star(id){if(section!==4&&members(id).some(i=>st.fav.includes(i))){st.fav=st.fav.filter(i=>rootOf(i)!==rootOf(id));save();render();return}st.fav=st.fav.includes(id)?st.fav.filter(x=>x!==id):[...st.fav,id];save();render()}
+function star(id){if(section!==4&&scope!==8&&members(id).some(i=>st.fav.includes(i))){st.fav=st.fav.filter(i=>rootOf(i)!==rootOf(id));save();render();return}st.fav=st.fav.includes(id)?st.fav.filter(x=>x!==id):[...st.fav,id];save();render()}
 function pop(name,body){modal.innerHTML='<div class="line"><h2 style="flex:1;overflow-wrap:anywhere">'+esc(name)+'</h2><button class="plain" aria-label="Cerrar" onclick="modal.close()">'+ico('X')+'</button></div>'+body;if(!modal.open)modal.showModal();modal.scrollTop=0}
 const teSource='https://www.mindray.com/content/dam/xpace/en_us/products-solutions/products/ultrasound/point-of-care/te7/resources/Mindray_TE7_transducer_family_40352B.pdf'
 const zSource='https://www.mindray.com/en/products/ultrasound/primary-care/z50'
@@ -402,13 +402,11 @@ const refs=st.refs?.[id]||[],n=refs.length+linked(id).length,o=official.filter((
 const openCases=cases.filter(c=>!['Resuelta técnicamente','Cerrada según protocolo local'].includes(c.state))
 const add=hiddenRef(x)?'':`<button class="primary" onclick="formCase('${id}')">Registrar avería</button>`
 pop(baseName(x),`<div class="sheet"><div class="identity">${ico('Library')}<div>${esc(x.marca)} · ${id}<strong>${esc(x.kind)}</strong>${esc(x.familia)} · ${esc(x.tipo)}</div></div>
-<div class="switcher">${['Resumen','Documentos','Averías','Vínculos','Notas'].map((t,i)=>`<button onclick="pane(${i})">${t}</button>`).join('')}</div>
+<div class="switcher">${['Resumen','Documentos','Averías','Vínculos','Mi espacio'].map((t,i)=>`<button onclick="pane(${i})">${t}</button>`).join('')}</div>
 <div data-pane="0">
 <div class="quick"><button onclick="pane(1)"><b>${n}</b>Documentos</button><button onclick="pane(2)"><b>${cases.length}</b>Averías</button><button onclick="pane(3)"><b>${o+l}</b>Vínculos</button></div>
 ${add} <button onclick="edit80('${id}')">Editar ficha</button> ${x.local80?'<small>Ficha personal</small>':''}
-${openCases.length?`<p><button class="entry" onclick="pane(2)">En seguimiento · ${openCases.length}<span>${esc(openCases.at(-1).sym.slice(0,125))}</span></button></p>`:''}
 ${o?`<p><button onclick="pane(3)">Ver vínculos documentados por Mindray · ${o}</button></p>`:''}
-${st.notes[id]?`<p><button class="entry" onclick="pane(4)">Nota personal<span>${esc(st.notes[id].slice(0,150))}</span></button></p>`:''}
 ${checks(x)}
 ${origin100(id)}<details><summary>Identificación, variantes y revisión</summary>${variants(id)}${hiddenRef(x)?archiveInfo(x):''}<div class="panel"><b>${esc(x.grupo)} · ${esc(x.familia)}</b>${x.fuente_nombre?'<small>'+esc(x.fuente_nombre)+'</small>':''}<p><strong>${esc(x.kind)}</strong></p><small>Marca y modelo originales · ${esc(x.originalMarca+' · '+(base80.get(id)?.modelo||x.modelo))}</small>
 ${x.id===window.catalog02.special?'<p>Simulación de cuidados de adultos a tamaño natural. Permite practicar inyecciones, sondaje vesical y cuidados de estomas.</p><small>3B Scientific · Manual de enfermería P10/1, P11/1 · apartados 9 y 10. Ficha PRO, sección Description.</small>':''}
@@ -425,8 +423,19 @@ ${refs.map(([t,r,p,v],i)=>`<div class="panel"><b>${esc(t)}</b><p>${esc(r)}</p><p
 <div data-pane="2">${add}<h3>Historial de esta referencia · ${cases.length}</h3>
 <div data-list75="cases" data-equipment="${id}"></div></div>
 <div data-pane="3">${manufacturer(x)||'<p>Sin vínculos documentados por el fabricante en esta ficha.</p>'}${relations(x)}</div>
-<div data-pane="4"><label>Nota técnica personal<textarea id="note" maxlength="3000" placeholder="Sin datos de pacientes ni identificadores internos">${esc(st.notes[id])}</textarea></label><button onclick="noteSave('${id}')">Guardar nota</button></div></div>`)
+<div data-pane="4"><div class="vaultHero"><small>Privado · Incluido en tus copias personales</small><h3>Mi espacio</h3>
+  <div class="line"><button onclick="pane(2)">Mis intervenciones · ${cases.length}</button><button onclick="pane(1)">Mis PDF · ${linked(id).length}</button>
+  <button aria-pressed="${st.fav.includes(id)}" onclick="fav110(this,'${id}')">${st.fav.includes(id)?'★ En favoritos':'☆ Añadir a favoritos'}</button></div></div>
+  <label>Nota técnica personal<textarea id="note" maxlength="3000" placeholder="Sin datos de pacientes ni identificadores internos">${esc(st.notes[id])}</textarea></label><button onclick="noteSave('${id}')">Guardar nota</button></div></div>`)
 pane(tab)}
+async function fav110(btn,id){
+ btn.disabled=true
+ st.fav=st.fav.includes(id)?st.fav.filter(v=>v!==id):[...st.fav,id]
+ if(await save()){
+  btn.textContent=st.fav.includes(id)?'★ En favoritos':'☆ Añadir a favoritos'
+  btn.setAttribute('aria-pressed',String(st.fav.includes(id)));render();btn.disabled=false
+ }
+}
 function noteSave(id){if($('note').value.trim())st.notes[id]=$('note').value.trim();else delete st.notes[id];const pending=save();modal.close();if(pending)pending.then(ok=>{if(ok)msg('Nota actualizada')});else msg('Guardado sin confirmar')}
 function decodePDF(b){return new Blob([Uint8Array.from(atob(b),c=>c.charCodeAt(0))],{type:'application/pdf'})}
 
@@ -765,7 +774,6 @@ function search100(rows,query){
 // Fin del núcleo común
 const common100=edition100(db)
 const base80=common100.source
-const index100=common100.entries.map(row=>({row,text:norm([row.uid,row.id,...fields80.map(k=>row[k])].join(' '))})).sort((a,b)=>a.row.id.localeCompare(b.row.id,'es',{numeric:true}))
 function origin100(id){
  if(!base80.has(id))return '<p class="sub">Ficha personal · Solo en tu biblioteca</p>'
  const custom=db.get(id).local80
@@ -775,30 +783,6 @@ function compare100(row){
  const local=db.get(row.id),labels=['Tipo de equipo','Marca','Modelo','Familia','Categoría','Área']
  return fields80.map((k,i)=>'<div class="panel"><small>'+labels[i]+'</small>'+esc(row[k]||'—')+(local.local80&&local[k]!==row[k]?'<small>Tu versión · '+esc(local[k])+'</small>':'')+'</div>').join('')
 }
-function community100(){
- pop('Catálogo común',`<div class="vaultHero"><small>Edición ${common100.edition} · Consulta sin conexión</small><h3>${fmt(index100.length)} referencias de origen</h3>
- <p>Incluye variantes y fichas archivadas. Las notas, las averías y los PDF personales son privados. No se publica ningún cambio.</p></div>
- <p><label>Buscar en la base común<input id="query100" type="search" placeholder="Modelo, marca, tipo o código EQ" style="width:100%"></label></p>
- <div id="count100" aria-live="polite"></div><div id="list100"></div><div class="line"><button id="prev100">Anterior</button><button id="next100">Siguiente</button></div>`)
- let page=0,rows=index100
- function draw100(){
-  const start=page*20
-  $('count100').textContent=rows.length?(start+1)+'–'+Math.min(start+20,rows.length)+' de '+fmt(rows.length):'Sin coincidencias en la base. Consulta Mis cambios para las altas personales.'
-  $('list100').innerHTML=rows.slice(start,start+20).map(({row:x})=>{
-   const id=x.id,root=rootOf(id)
-   return `<details class="panel"><summary>${id} · ${esc(x.marca)} · ${esc(x.modelo)}<small>${esc(x.kind)}${id!==root?' · Agrupada en '+root:''}${hiddenRef(db.get(id))?' · Archivada':''}${db.get(id).local80?' · Con cambios personales':''}</small></summary>
-   <small>${x.uid}</small>${compare100(x)}<button onclick="detail('${id}')">Abrir en mi biblioteca</button></details>`
-  }).join('')
-  $('prev100').disabled=!page
-  $('next100').disabled=start+20>=rows.length
-  modal.scrollTop=0
- }
- $('prev100').onclick=()=>{if(page){page--;draw100()}}
- $('next100').onclick=()=>{if((page+1)*20<rows.length){page++;draw100()}}
- $('query100').oninput=e=>{page=0;rows=search100(index100,e.target.value);draw100()}
- draw100();$('query100').focus()
-}
-
 function install80(rows){
  const all=catalogMap80(rows)
  db.clear();data.length=primary.length=0
@@ -1172,7 +1156,7 @@ function writeVault(state,info,rows=null,replace=false){
  return task
 }
 function storageLine(){
-$('storage').textContent=blocked03?'Guardado sin confirmar · Reinicia METIS':pending03?'Guardando cambios…':localOK?'METIS Desktop 0.10.0 · Perfil SQLite · Datos locales':'Error de guardado · Conserva una copia'
+$('storage').textContent=blocked03?'Guardado sin confirmar · Reinicia METIS':pending03?'Guardando cambios…':localOK?'METIS Desktop 0.11.0 · Perfil SQLite · Datos locales':'Error de guardado · Conserva una copia'
 }
 function save(change=true){
 if(!vaultReady)return
@@ -1192,8 +1176,8 @@ function cleanCases74(state){
 }
 function dashboard(){
 
-return `<div class="vault">${docError?'<p class="notice">'+esc(docError)+'</p>':''}<div class="vaultHero"><small>METIS Desktop · v0.10.0</small><h2>Tu biblioteca personal</h2><p>${caseList72().length} ${caseList72().length===1?'avería':'averías'} · ${caseList72(true).length} en papelera · ${st.fav.length} ${st.fav.length===1?'favorito':'favoritos'} · ${Object.keys(st.notes).length} ${Object.keys(st.notes).length===1?'nota':'notas'} · ${documentsLocal.length} PDF ${documentsLocal.length===1?'personal':'personales'}</p><div class="line"><button onclick="backup()">Crear copia completa</button><button onclick="preview041()">Comprobar copia</button><button onclick="restore()">Restaurar copia</button></div></div>
-<div class="card"><h3>METIS Desktop · 0.10.0</h3><p>SQLite local · ${data.length} registros de catálogo</p><p>${st.cases.length} ${st.cases.length===1?'avería':'averías'} (incluida la papelera) · ${st.fav.length} ${st.fav.length===1?'favorito':'favoritos'} · ${Object.keys(st.notes).length} ${Object.keys(st.notes).length===1?'nota':'notas'}</p><p>SQLite conserva el perfil y las fichas. Sin sincronización.</p><button class="primary" onclick="activity90()">Actividad local</button> <small>Dispositivo, cambios y conflictos</small></div><div class="vaultCols"><div class="card"><h3>Copia de seguridad</h3><p>${vaultInfo.receipt031?'Última copia verificada al guardar':'Última copia registrada'}<br><b>${stamp(vaultInfo.backup)}</b></p><p>${vaultInfo.changed>vaultInfo.backup?'Hay cambios pendientes de copia.':vaultInfo.backup?'Sin cambios de contenido pendientes.':'Aún no has generado una copia.'}</p>${vaultInfo.receipt031?'<p style="overflow-wrap:anywhere">'+esc(vaultInfo.receipt031.name)+' · '+esc(bytes(vaultInfo.receipt031.size))+'<br>'+esc(vaultInfo.receipt031.folder)+'</p>':''}<p><button onclick="abrirCopias031()">Abrir carpeta de copias</button></p><small>El archivo .metis contiene tus datos, preferencias, vínculos y todas las revisiones de tus PDF. Las fichas personales están incluidas. El catálogo base se conserva aparte. Guarda el archivo en privado porque está sin cifrar. Puedes comprobarlo sin modificar tu biblioteca.</small></div>
+return `<div class="vault">${docError?'<p class="notice">'+esc(docError)+'</p>':''}<div class="vaultHero"><small>METIS Desktop · v0.11.0</small><h2>Tu biblioteca personal</h2><p>${caseList72().length} ${caseList72().length===1?'avería':'averías'} · ${caseList72(true).length} en papelera · ${st.fav.length} ${st.fav.length===1?'favorito':'favoritos'} · ${Object.keys(st.notes).length} ${Object.keys(st.notes).length===1?'nota':'notas'} · ${documentsLocal.length} PDF ${documentsLocal.length===1?'personal':'personales'}</p><div class="line"><button onclick="backup()">Crear copia completa</button><button onclick="preview041()">Comprobar copia</button><button onclick="restore()">Restaurar copia</button><button onclick="cloudMenu110()">Google Drive</button></div></div>
+<div class="card"><h3>METIS Desktop · 0.11.0</h3><p>SQLite local · ${data.length} registros de catálogo</p><p>${st.cases.length} ${st.cases.length===1?'avería':'averías'} (incluida la papelera) · ${st.fav.length} ${st.fav.length===1?'favorito':'favoritos'} · ${Object.keys(st.notes).length} ${Object.keys(st.notes).length===1?'nota':'notas'}</p><p>SQLite conserva el perfil y las fichas. Sin sincronización.</p><button class="primary" onclick="activity90()">Actividad local</button> <small>Dispositivo, cambios y conflictos</small></div><div class="vaultCols"><div class="card"><h3>Copia de seguridad</h3><p>${vaultInfo.receipt031?'Última copia verificada al guardar':'Última copia registrada'}<br><b>${stamp(vaultInfo.backup)}</b></p><p>${vaultInfo.changed>vaultInfo.backup?'Hay cambios pendientes de copia.':vaultInfo.backup?'Sin cambios de contenido pendientes.':'Aún no has generado una copia.'}</p>${vaultInfo.receipt031?'<p style="overflow-wrap:anywhere">'+esc(vaultInfo.receipt031.name)+' · '+esc(bytes(vaultInfo.receipt031.size))+'<br>'+esc(vaultInfo.receipt031.folder)+'</p>':''}<p><button onclick="abrirCopias031()">Abrir carpeta de copias</button></p><small>El archivo .metis contiene tus datos, preferencias, vínculos y todas las revisiones de tus PDF. Las fichas personales están incluidas. El catálogo base se conserva aparte. Guarda el archivo en privado porque está sin cifrar. Puedes comprobarlo sin modificar tu biblioteca.</small></div>
 <div class="card"><h3>Documentos en este PC</h3>
 <p>Biblioteca · <b>${bytes(documentsLocal.filter(d=>!d.deletedAt).reduce((n,d)=>n+d.size,0))}</b></p>
 <p>Papelera · <b>${bytes(documentsLocal.filter(d=>d.deletedAt).reduce((n,d)=>n+d.size,0))}</b></p>
@@ -1204,8 +1188,8 @@ return `<div class="vault">${docError?'<p class="notice">'+esc(docError)+'</p>':
 }
 function need(test){if(!test)throw Error('Copia incompatible, incompleta o dañada.')}
 const digest=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await b.arrayBuffer())),n=>n.toString(16).padStart(2,'0')).join('')
-async function busy(task){
-let box=document.createElement('dialog');box.textContent='Comprobando datos y documentos…';document.body.append(box);box.oncancel=e=>e.preventDefault();box.showModal()
+async function busy(task,label){
+let box=document.createElement('dialog');box.textContent=label||'Comprobando datos y documentos…';document.body.append(box);box.oncancel=e=>e.preventDefault();box.showModal()
 try{await task()}catch(err){alert('Operación interrumpida. '+(err?.message||'Comprueba el archivo y la cuota disponible.'))}finally{box.remove()}
 }
 async function abrirCopias031(){
@@ -1224,7 +1208,7 @@ async function backup(){
   if(!docReady||!localOK||blocked03)throw Error('Revisa el almacenamiento antes de crear una copia completa.')
   checkRevision74(await readVault())
   const time=Date.now(),rows=rawDocs(),snapshot=structuredClone(st)
-  const manifest={format:'METIS',schema:1,version:'0.10.0',catalogo:'1.1',created:time,info:{id:vaultInfo.id,backup:time,changed:vaultInfo.changed},state:snapshot,docs:check04(rows)}
+  const manifest={format:'METIS',schema:1,version:'0.11.0',catalogo:'1.1',created:time,info:{id:vaultInfo.id,backup:time,changed:vaultInfo.changed},state:snapshot,docs:check04(rows)}
   validateState({...snapshot,version:'0.4',catalogo:'1.1'})
   const json=new Blob([JSON.stringify(manifest)])
   const head='METIS061'+String(json.size).padStart(12,'0')+await digest(json)
@@ -1306,7 +1290,7 @@ async function activity90(){
  try{
   await queue03
   const data=JSON.parse(await invoke04('historial_local',{}))
-  pop('Actividad local',`<div class="vaultHero"><small>Este PC · Sin conexión a Drive</small><h3>METIS · ${esc(data.device.slice(0,8).toUpperCase())}</h3>
+  pop('Actividad local',`<div class="vaultHero"><small>Este PC · Actividad privada</small><h3>METIS · ${esc(data.device.slice(0,8).toUpperCase())}</h3>
    <p>${fmt(data.count)} cambios desde el ${esc(date90(data.start))}</p>
    <details><summary>Identificador de la instalación</summary><code>${esc(data.device)}</code></details></div>
    <h3>Borradores en conflicto · ${data.drafts.length}</h3>
@@ -1338,12 +1322,65 @@ async function draft90(propuesta){
   }
  }catch(e){alert('No se pudo abrir el borrador. '+e.message)}
 }
+const cloud110=(action,key='',hash='')=>invoke04('drive110',{action,key,hash})
+async function local110(nombre,total){
+ if(total>134217728)throw Error('Esta prueba admite copias de hasta 128 MiB.')
+ const parts=[]
+ for(let offset=0;offset<total;offset+=1048576){
+  const chunk=new Uint8Array(await invoke04('leer_copia_local',{nombre,total,offset}))
+  need(chunk.length===Math.min(1048576,total-offset));parts.push(chunk)
+ }
+ return new Blob(parts)
+}
+async function cloudMenu110(action='status'){
+ await busy(async()=>{
+  const email=await cloud110(action)
+  if(!email){
+   pop('Google Drive',`<div class="vaultHero"><h3>Copias personales</h3><p>Conexión opcional mediante el navegador. La sesión termina al cerrar METIS o al caducar el acceso.</p></div>
+   <p>Solo se gestionan copias creadas con METIS. La conexión no sube archivos ni sincroniza tu perfil.</p>
+   <button class="primary" onclick="cloudMenu110('login')">Conectar con Google</button>`)
+   return
+  }
+  pop('Google Drive',`<div class="vaultHero"><small>Sesión temporal · Copias manuales</small><h3>${esc(email)}</h3>
+  <div class="line"><button onclick="cloudMenu110()">Actualizar</button><button onclick="cloudMenu110('disconnect')">Desconectar</button></div></div>
+  <p>Las copias .metis se guardan sin cifrado propio en Mi unidad. Incluyen notas, averías y PDF personales. Sube solo contenido autorizado.</p>
+  <details><summary>Subir una copia local</summary><div id="local110"></div></details>
+  <h3>Copias en Drive</h3><div id="remote110">Consultando…</div>
+  <p class="sub">Límite de esta prueba · 128 MiB por copia. Descargar crea un archivo nuevo en METIS-Copias y comprueba su contenido. Restaurar requiere una acción aparte.</p>`)
+  const local=await invoke04('listar_copias',{})
+  function show(el,items,verb,handler){
+   el.innerHTML=items.map(([name,total,when],i)=>`<button class="entry" style="display:block;width:100%;text-align:left;overflow-wrap:anywhere" data-file110="${i}" ${total>134217728?'disabled':''}><b>${total>134217728?'Excede el límite':verb} · ${esc(bytes(total))}</b> · ${esc(stamp(when))}<small>${esc(name)}</small></button>`).join('')||'<p>Sin copias disponibles.</p>'
+   for(const b of el.querySelectorAll('[data-file110]'))b.onclick=()=>handler(+b.dataset.file110)
+  }
+  show($('local110'),local.map(([n,s,t])=>[n,s,t*1000]),'Subir',async i=>{
+   const [name,size]=local[i]
+   let ok=false
+   await busy(async()=>{
+    const file=await local110(name,size)
+    const r=await inspect041(file)
+    const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await file.arrayBuffer())),n=>n.toString(16).padStart(2,'0')).join('')
+    if(!confirm('¿Subir '+name+' a Mi unidad de '+email+'?\nIncluye '+r.cases+' averías, '+r.notes+' notas y '+r.pdfs+' PDF. Archivo sin cifrado propio. Confirma que tienes autorización.'))return
+    await cloud110('upload',name,hash);ok=true
+   })
+   if(ok){alert('Subida verificada por SHA-256.');await cloudMenu110()}
+  })
+  const box=$('remote110')
+  let remote
+  try{remote=await cloud110('list')}catch(e){box.textContent=e.message;return}
+  show(box,remote.map(x=>[x.name,Number(x.size),Date.parse(x.createdTime)]),'Descargar',async i=>{
+   const x=remote[i];let name
+   await busy(async()=>{name=await cloud110('download',x.id,x.sha256Checksum)})
+   if(name)await verify90(name,()=>local110(name,Number(x.size)))
+  })
+ },action==='login'?'Autoriza METIS en el navegador. Tiempo máximo de espera para volver · 2 min.':'Consultando Google Drive…')
+}
+
 async function preview041(){
  try{
   const list=await invoke04('listar_copias',{})
   pop('Comprobar copia',`<h3>METIS-Copias</h3><p class="sub">Ordenadas por última modificación. La comprobación no modifica tu biblioteca.</p>
   <div class="line bar"><button onclick="modal.close();external90()">Otra carpeta</button><button onclick="abrirCopias031()">Abrir carpeta</button></div>
-  ${list.map(([name,total,time],i)=>`<button class="entry" data-back90="${i}"><strong>${esc(stamp(time*1000))} · ${esc(bytes(total))}</strong><small>${esc(name)}</small></button>`).join('')||'<p>No se encontraron copias en esta carpeta.</p>'}`)
+  ${list.map(([name,total,time],i)=>`<button class="entry" style="display:block;width:100%;text-align:left;overflow-wrap:anywhere" data-back90="${i}"><strong>${esc(stamp(time*1000))} · ${esc(bytes(total))}</strong><small>${esc(name)}</small></button>`).join('')||'<p>No se encontraron copias en esta carpeta.</p>'}`)
   for(const btn of modal.querySelectorAll('[data-back90]'))btn.onclick=()=>{
    const [nombre,total]=list[Number(btn.dataset.back90)]
    verify90(nombre,async()=>{

@@ -17,7 +17,7 @@ pub struct Proceso(Mutex<Option<Trabajo>>);
 
 fn error(e: impl std::fmt::Display) -> String { e.to_string() }
 
-fn carpeta(app: &tauri::AppHandle) -> Result<PathBuf,String> {
+pub(crate) fn carpeta(app: &tauri::AppHandle) -> Result<PathBuf,String> {
     let dir = app.path().download_dir().map_err(error)?.join("METIS-Copias");
     std::fs::create_dir_all(&dir).map_err(error)?;
     Ok(dir)
@@ -91,7 +91,7 @@ pub fn abrir_copias(app:tauri::AppHandle) -> Result<(),String> {
 }
 
 // El selector interno solo lee archivos .metis regulares de METIS-Copias.
-fn archivo_local(dir:&std::path::Path,nombre:&str)->Result<PathBuf,String>{
+pub(crate) fn archivo_local(dir:&std::path::Path,nombre:&str)->Result<PathBuf,String>{
     if nombre.len()>240 || !nombre.ends_with(".metis") || nombre.chars().any(|c|c.is_control()||matches!(c,'/'|'\\'|':')) {
         return Err("Nombre no permitido".into());
     }
