@@ -1,5 +1,5 @@
-METIS Desktop 0.12.0 · Piloto Windows · Drive opcional
-Requiere develop limpio y etiqueta desktop-v0.11.0. Conserva una copia .metis comprobada y el catálogo base aparte.
+METIS Desktop 0.13.0 · Piloto Windows · Drive opcional
+Requiere develop limpio y etiqueta desktop-v0.12.0. Conserva una copia .metis comprobada y el catálogo base aparte.
 Con METIS cerrado, extrae el paquete fuera del proyecto y ejecuta actualizar.mjs desde la raíz.
 npm.cmd install
 node tools/prueba-documentos.cjs
@@ -40,5 +40,8 @@ Para PDF se importa un historial completo seleccionado. Revisa equipos vinculado
 Los conflictos de revisión incompatible se bloquean. El manifiesto admite hasta 16 MiB. Drive conserva el límite de 128 MiB.
 Antes de aplicar se guarda automáticamente una copia local. Para devolver cambios, crea otra copia y súbela desde el segundo PC.
 No hay sincronización automática ni publicación comunitaria. Los archivos .metis contienen datos privados sin cifrado propio.
-MET-XXXXX corresponde a una referencia original. EQ sigue disponible en búsquedas y vínculos internos. El archivo, los filtros y
-los modelos agrupados pueden ocultar referencias. Para ver la serie usa Todas las referencias y ordena por código ascendente.
+
+0.13.0 · Piloto de catálogo A08 y aportaciones manuales
+El catálogo común se presenta en 2.731 equipos, 156 comprobadores y 1.302 piezas. Los cambios privados pueden variar los totales. Usa Todo activo para buscar en las tres series. Las retiradas se conservan en Archivo. Los códigos de 0.12 son provisionales y no deben usarse como claves en A08. Los vínculos privados conservan sus identificadores originales. No se reescriben los partes de texto anteriores.
+Piezas y accesorios > Con historial propio identifica los 385 componentes. Vínculos guarda relaciones privadas. Añadir pieza del catálogo inserta una referencia de texto en una avería. Verifica siempre la compatibilidad.
+En una ficha común usa Proponer corrección. Revisa y copia el texto para compartirlo por un canal autorizado. El receptor usa Revisar aportación y decide si la aplica en su PC. No existe aún publicación central, autenticación del remitente ni cola compartida. No incluyas información privada o del centro. No compartas copias .metis.

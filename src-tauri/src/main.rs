@@ -28,11 +28,21 @@ fn catalogo_local() -> Result<Snapshot, String> {
     read_catalog().map_err(|e| e.to_string())
 }
 
+#[tauri::command]
+fn abrir_guia_p2(modelo: String) -> Result<(), String> {
+    let url = match modelo.as_str() {
+        "n19" => "https://www.mindray.com/content/dam/xpace/en/site/mdr-sscp/patient-monitor/n-series-safety-and-performance-information.pdf#page=510",
+        "t8" => "https://www.mindray.com/content/dam/xpace/en_gb/resources/downloads/education/education-t-series/BeneView-T5-T8-T9-Operators-Manual.pdf#page=509",
+        _ => return Err("Manual desconocido".into()),
+    };
+    webbrowser::open(url).map_err(|_| "No se pudo abrir el navegador".to_string())
+}
+
 fn main() {
     tauri::Builder::default()
         .manage(documentos::Carga::default())
         .manage(copias::Proceso::default())
-        .invoke_handler(tauri::generate_handler![drive::drive110, catalogo_local, personal::recuperar_perfil, personal::perfil_sql, documentos::iniciar_pdf, documentos::bloque_pdf, documentos::fin_pdf, documentos::cancelar_pdf, documentos::leer_pdf, documentos::revisar_pdf, copias::iniciar_copia, copias::bloque_copia, copias::finalizar_copia, copias::cancelar_copia, copias::abrir_copias, copias::listar_copias, copias::leer_copia_local, personal::historial_local, personal::leer_conflicto, personal::descartar_conflicto])
+        .invoke_handler(tauri::generate_handler![abrir_guia_p2, drive::drive110, catalogo_local, personal::recuperar_perfil, personal::perfil_sql, documentos::iniciar_pdf, documentos::bloque_pdf, documentos::fin_pdf, documentos::cancelar_pdf, documentos::leer_pdf, documentos::revisar_pdf, copias::iniciar_copia, copias::bloque_copia, copias::finalizar_copia, copias::cancelar_copia, copias::abrir_copias, copias::listar_copias, copias::leer_copia_local, personal::historial_local, personal::leer_conflicto, personal::descartar_conflicto])
         .run(tauri::generate_context!())
         .expect("Error al iniciar METIS Desktop");
 }

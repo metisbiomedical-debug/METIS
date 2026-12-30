@@ -21,7 +21,7 @@ function build06(docs){
   const xs=eq(d)
   const values=[...['kind','marca','modelo'].map(k=>[...new Set(xs.map(x=>val(x,k)))].join(' / ')||'Sin vincular'),d.type+' · '+d.title,rev(d),d.meta?.lang||'—',lifeOf05(d)]
   columns.set(d,values)
-  terms.set(d,norm([values,meta61(d),d.ref,d.scope,d.status,d.eq,d.eq.map(eqName)]))
+  terms.set(d,norm([values,meta61(d),d.ref,d.scope,d.status,d.eq.map(eqName)]))
   if(d.deletedAt)continue
   positions.set(d,active.length);active.push(d)
   for(const x of xs){
