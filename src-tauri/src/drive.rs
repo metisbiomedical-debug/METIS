@@ -231,6 +231,34 @@ fn send_file(c: &Client, t: &str, path: &Path, name: &str, hash: &str) -> R<Valu
     }
     Ok(json!(true))
 }
+// Download only the manifest or requested PDF bytes from a private backup.
+fn fragment(c: &Client, token: &str, key: &str, expected: &str) -> R<Value> {
+    let bad = "Solicitud parcial no válida";
+    let mut args = key.split(':');
+    let id = args.next().ok_or(bad)?;
+    let start = args.next().ok_or(bad)?.parse::<u64>().map_err(|_| bad)?;
+    let end = args.next().ok_or(bad)?.parse::<u64>().map_err(|_| bad)?;
+    if args.next().is_some() || id.is_empty() || !id.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b,b'-'|b'_'))
+        || end <= start || end > MAX || end-start > 4*1024*1024 { return Err(bad.into()); }
+    let url = format!("{FILES}/{id}");
+    let m = read_json(c.get(&url).bearer_auth(token).query(&[("fields",FIELDS)]).send())?;
+    let size = field(&m,"size")?.parse::<u64>().map_err(|_| bad)?;
+    if !valid(&m) || size > MAX || end > size || m["sha256Checksum"] != expected {
+        return Err("La copia ha cambiado. Actualiza la lista.".into());
+    }
+    let last = end-1;
+    let response = checked(c.get(url).bearer_auth(token).query(&[("alt","media")])
+        .header("Range",format!("bytes={start}-{last}")).header("Accept-Encoding","identity").send())?;
+    let range = format!("bytes {start}-{last}/{size}");
+    if response.status().as_u16()!=206 || response.headers().get("content-range").and_then(|v|v.to_str().ok())!=Some(range.as_str()) {
+        return Err("Drive no confirmó la lectura parcial. Descarga la copia completa y compara el archivo local.".into());
+    }
+    let mut data = Vec::new();
+    response.take(end-start+1).read_to_end(&mut data).map_err(|_|NETWORK)?;
+    if data.len() as u64 != end-start { return Err(NETWORK.into()); }
+    Ok(json!(B64.encode(data)))
+}
+
 fn download(c: &Client, t: &str, dir: &Path, id: &str, hash: &str) -> R<Value> {
     if id.is_empty()
         || !id
@@ -295,6 +323,7 @@ fn run(dir: &Path, action: &str, key: &str, hash: &str) -> R<Value> {
             let path = crate::copias::archivo_local(dir, key)?;
             send_file(&c, &s.token, &path, key, hash)
         }
+        "fragment" => fragment(&c,&s.token,key,hash),
         "download" => download(&c, &s.token, dir, key, hash),
         _ => Err("Operación desconocida".into()),
     }
@@ -334,6 +363,8 @@ mod tests {
     }
     #[test]
     fn unchanged_before_upload() {
+        assert!(fragment(&Client::new(),"","../bad:0:1","").is_err());
+        assert!(fragment(&Client::new(),"","file:0:4194305","").is_err());
         let sample = tempfile::NamedTempFile::new().unwrap();
         assert!(send_file(&Client::new(), "", sample.path(), "test.metis", "mismatch").is_err());
         assert!(download(&Client::new(), "", Path::new("."), "../bad", "").is_err());

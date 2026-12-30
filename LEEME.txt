@@ -1,5 +1,5 @@
-METIS Desktop 0.11.0 · Piloto Windows · Drive opcional
-Requiere develop limpio y etiqueta desktop-v0.10.0. Conserva una copia .metis comprobada y el catálogo base aparte.
+METIS Desktop 0.12.0 · Piloto Windows · Drive opcional
+Requiere develop limpio y etiqueta desktop-v0.11.0. Conserva una copia .metis comprobada y el catálogo base aparte.
 Con METIS cerrado, extrae el paquete fuera del proyecto y ejecuta actualizar.mjs desde la raíz.
 npm.cmd install
 node tools/prueba-documentos.cjs
@@ -30,3 +30,15 @@ No añadas credenciales al repositorio. Usa tu navegador y una cuenta de prueba.
 Subida manual a Mi unidad, límite 128 MiB por archivo. Cada envío crea una copia independiente. Los archivos .metis carecen de cifrado propio.
 Comprueba el destinatario. Usa únicamente información y archivos autorizados. Para probar usa datos ficticios.
 Descargar guarda un archivo nuevo en METIS-Copias. Ante fallo de lectura no lo restaures. El catálogo base se respalda aparte.
+
+0.12.0 · Sincronización manual por copias privadas. En el primer PC crea una copia completa y súbela a Drive.
+En el segundo abre Mis datos > Google Drive > Comparar y combinar. También se admite un archivo .metis local.
+Compara datos personales solo de tu propiedad. Comprueba nombre y fecha. No compartas copias ni credenciales.
+Cada diferencia se conserva localmente salvo selección explícita. Una ausencia no demuestra que se haya eliminado un registro.
+Los equipos y averías exclusivos del PC permanecen en él. Las averías en papelera se comparan como cambios.
+Para PDF se importa un historial completo seleccionado. Revisa equipos vinculados. Se conservan revisiones locales adicionales.
+Los conflictos de revisión incompatible se bloquean. El manifiesto admite hasta 16 MiB. Drive conserva el límite de 128 MiB.
+Antes de aplicar se guarda automáticamente una copia local. Para devolver cambios, crea otra copia y súbela desde el segundo PC.
+No hay sincronización automática ni publicación comunitaria. Los archivos .metis contienen datos privados sin cifrado propio.
+MET-XXXXX corresponde a una referencia original. EQ sigue disponible en búsquedas y vínculos internos. El archivo, los filtros y
+los modelos agrupados pueden ocultar referencias. Para ver la serie usa Todas las referencias y ordena por código ascendente.

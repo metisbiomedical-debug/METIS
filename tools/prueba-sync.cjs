@@ -1,0 +1,36 @@
+const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict')
+const text=fs.readFileSync('client/app.js','utf8')
+function part(a,b){const i=text.indexOf(a),j=text.indexOf(b,i);assert(i>=0&&j>i);return text.slice(i,j)}
+const scope={structuredClone,need:assert.ok,digest:async f=>require('node:crypto').createHash('sha256').update(Buffer.from(await f.arrayBuffer())).digest('hex')}
+vm.runInNewContext(part('const met120=', '// Fin de códigos estables')+'this.ids=met120;'+part('function compare120(', '// Fin del núcleo de sincronización'),scope)
+assert.equal(scope.ids.size,5484)
+assert.equal(new Set(scope.ids.values()).size,5484)
+assert.equal(scope.ids.get('EQ-0003'),'MET-00001')
+assert.equal(scope.ids.get('EQ-5785'),'MET-05484')
+const a={notes:{A:'PC',B:'Local'},fav:['A'],cases:[{id:'one',sym:'local'}],catalog80:[]}
+const b={notes:{A:'Taller',C:'Nueva'},fav:['C'],cases:[{id:'one',sym:'local',deletedAt:88},{id:'two'}],catalog80:[{id:'C'}]}
+const changes=scope.compare120(a,b)
+assert.deepEqual(scope.combine120(a,changes),a)
+for(const c of changes)c.choice=c.field==='notes'&&c.key==='A'?'both':c.b===undefined?'keep':'take'
+const out=scope.combine120(a,changes)
+assert.equal(out.notes.A,'PC\n\nTaller')
+assert.equal(out.notes.B,'Local')
+assert.equal(out.notes.C,'Nueva')
+assert.equal(out.cases[0].deletedAt,88)
+assert.equal(out.cases.length,2)
+assert.equal(out.catalog80[0].id,'C')
+assert.deepEqual(out.fav,['A','C'])
+assert.equal(a.notes.A,'PC')
+assert.equal(a.cases[0].deletedAt,undefined)
+assert.equal(scope.compare120(out,out).length,0)
+assert.throws(()=>scope.combine120(a,[{choice:'both',field:'notes',key:'A',b:'x'.repeat(3000)}]))
+;(async()=>{
+ const manifest=new Blob([JSON.stringify({format:'METIS',schema:1,catalogo:'1.1',created:1,info:{id:'id'},state:b,docs:[{hash:'test',size:5}]})])
+ const head='METIS061'+String(manifest.size).padStart(12,'0')+await scope.digest(manifest)
+ const file=new Blob([head,manifest,'abcde'])
+ const {offsets}=await scope.header120(file.size,(x,y)=>{assert(y<=file.size-5);return file.slice(x,y)})
+ assert.equal(await file.slice(...offsets.get('test')).text(),'abcde')
+ await assert.rejects(scope.header120(file.size-1,(x,y)=>file.slice(x,y)))
+ await assert.rejects(scope.header120(file.size,(x,y)=>x===0?file.slice(x,y):new Blob(['corrupto'])))
+ console.log('PASS: 5484 códigos MET, conflictos, combinación selectiva, papelera, lectura parcial e integridad')
+})().catch(err=>{console.error(err);process.exitCode=1})
